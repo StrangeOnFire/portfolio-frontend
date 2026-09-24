@@ -1,8 +1,10 @@
+"use client";
+
 import React, { useRef } from "react";
 import "../css/footer.css";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { interpolate } from "flubber";
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { MdOpenInNew } from "react-icons/md";
 import { links } from "../data/content";
 // -------------------------------------------------------
 export default function Footer() {
@@ -27,13 +29,13 @@ export default function Footer() {
     <motion.div ref={ref} className="footer">
       <div className="footer-icons ">
         <a href={links.github} target="_blank">
-        <h1>Github <OpenInNewIcon /></h1>
+        <h1>Github <MdOpenInNew size="1.5rem" /></h1>
         </a>
         <a href={links.linkedin} target="_blank">
-        <h1>LinkedIn <OpenInNewIcon  /></h1>
+        <h1>LinkedIn <MdOpenInNew size="1.5rem" /></h1>
         </a>
         <a href={links.resume}>
-        <h1>Resume <OpenInNewIcon  /></h1>
+        <h1>Resume <MdOpenInNew size="1.5rem" /></h1>
         </a>
       </div>
       <div className="footer-eye-div">

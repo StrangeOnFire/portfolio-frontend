@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useRef } from "react";
 import donutImg from "../assets/donut-min.png";
 import { useMotionValue, motion, useSpring, useTransform } from "framer-motion";
@@ -16,7 +18,7 @@ export default function Projects() {
           <div className="projects-heading">
             <h1 className="bold gray">
               PR
-              <img src={donutImg} alt="donut img" />
+              <img src={donutImg.src} alt="donut img" />
               JECTS
             </h1>
           </div>

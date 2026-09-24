@@ -1,3 +1,5 @@
+"use client";
+
 import "../css/scrollText.css";
 import { useRef } from "react";
 import {
@@ -8,8 +10,8 @@ import {
   useMotionValue,
   useVelocity,
   useAnimationFrame,
+  wrap,
 } from "framer-motion";
-import { wrap } from "@motionone/utils";
 // ----------------------------------------------------
 function ParallaxText({ children, baseVelocity = 100 }) {
   const baseX = useMotionValue(0);

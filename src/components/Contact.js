@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from "react";
 import "../css/contact.css";
 import myImg from "../assets/my-img.svg";
@@ -59,11 +61,15 @@ export default function Contact() {
           <a href="mailto:info.ayushkumar@gmail.com" className=" gray">
             info.ayushkumar@gmail.com
           </a>
+          <span className="contact-separator gray">·</span>
+          <a href="tel:+917250595223" className=" gray">
+            +91 7250595223
+          </a>
         </div>
 
         <div className="form-container" style={{ borderRadius: "50px" }}>
           <div className="form-img">
-            <img src={myImg} alt="" />
+            <img src={myImg.src} alt="" />
           </div>
 
           {!messageSent && (

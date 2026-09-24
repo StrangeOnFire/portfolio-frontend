@@ -1,10 +1,12 @@
-import React, { useRef, useState } from "react";
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import logo from "../assets/logo.png";
 import ayushKumarImg from "../assets/AYUSH KUMAR mainHeading.svg";
 import eyeBall from "../assets/eyeBall.png";
 import { getClockTime } from "../functions/getClockTime";
-import SouthIcon from "@mui/icons-material/South";
+import { MdSouth } from "react-icons/md";
 import "../css/header.css";
 import sunImg from "../assets/vector sun.png";
 import manImg from "../assets/Man-05-removebg-preview.png";
@@ -52,12 +54,12 @@ export default function Header() {
         style={{ opacity: keepScrolling }}
       >
         Keep scrolling{" "}
-        <SouthIcon fontSize="small" className="keepScrollingIcon" />
+        <MdSouth size="1.25rem" className="keepScrollingIcon" />
       </motion.h2>
       <motion.div className="rotating-fixedIcon" style={{ opacity: keepScrolling }}>
         <a href="#contact">
-        <img src={sunImg} alt="sun icon" />
-        <img src={manImg} alt="man icon" />
+        <img src={sunImg.src} alt="sun icon" />
+        <img src={manImg.src} alt="man icon" />
         </a>
       </motion.div>
     </motion.div>
@@ -67,13 +69,14 @@ export default function Header() {
 // ---------------------------------------------------------------
 const TopContainer = () => {
   const [time, setTime] = useState("");
-  setInterval(() => {
-    const currentTime = getClockTime();
-    setTime(currentTime);
-  }, 1000);
+  useEffect(() => {
+    setTime(getClockTime());
+    const interval = setInterval(() => setTime(getClockTime()), 1000);
+    return () => clearInterval(interval);
+  }, []);
   return (
     <div className="header-topContainer">
-      <img src={logo} alt="logo of site" />
+      <img src={logo.src} alt="logo of site" />
       <h2 className=" green">India, {time}</h2>
     </div>
   );
@@ -95,7 +98,7 @@ const MiddleContainer = ({
     <>
       <motion.div className="header-eyeContainer" style={{ height: eyeHeight }}>
         <motion.img
-          src={eyeBall}
+          src={eyeBall.src}
           style={{
             width: eyeBallwidth,
             y: eyeBallY,
@@ -111,16 +114,16 @@ const MiddleContainer = ({
         style={{ opacity: text1, scale: text1Scale }}
       >
         <h3>
-          A{" "}
+          An{" "}
           <span style={{ color: "white", fontSize: "1.6rem" }}>
             {" "}
-            Full-stack{" "}
+            AI Engineer{" "}
           </span>{" "}
-          Web Alchemist blending digital brilliance with code mastery{" :)"}
+          building agents and LLM systems, shipped as full-stack products{" :)"}
         </h3>
 
         <div className="ayushKumarImg">
-          <img src={ayushKumarImg} alt="heading" />
+          <img src={ayushKumarImg.src} alt="heading" />
         </div>
       </motion.div>
 
@@ -129,8 +132,8 @@ const MiddleContainer = ({
         className="header-middleContainer green"
       >
         <h3 style={{ fontSize: "1.7rem" }}>
-          As you Explore my Portfolio, witness the fusion of creativity and
-          technology!
+          I build the layer between “we have the data” and “the system
+          actually did something about it.”
         </h3>
       </motion.div>
     </>

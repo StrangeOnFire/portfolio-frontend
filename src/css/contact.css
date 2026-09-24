@@ -24,6 +24,9 @@
 .contact-heading a:hover{
     text-decoration: underline;
 }
+.contact-separator{
+    font-size: 2rem;
+}
 @media (width<=950px) {
     .contact-heading h1{
        font-size: 3rem;
@@ -38,6 +41,9 @@
     .contact-heading h1,
     .contact-heading h2{
         margin: 0;
+    }
+    .contact-separator{
+        display: none;
     }
 }
 @media (width<=500px) {

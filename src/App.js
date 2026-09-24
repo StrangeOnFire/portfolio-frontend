@@ -1,6 +1,7 @@
-import "./css/common.css";
-import "./App.css";
-import Lenis from "@studio-freight/lenis";
+"use client";
+
+import { useEffect } from "react";
+import Lenis from "lenis";
 import Header from "./components/Header";
 import BlackInfoContainer from "./components/BlackInfoContainer";
 import HowIdoIt from "./components/HowIdoIt";
@@ -11,22 +12,15 @@ import Footer from "./components/Footer";
 
 // --------------------------------
 function App() {
-  const lenis = new Lenis();
+  useEffect(() => {
+    const lenis = new Lenis({ autoRaf: true });
+    return () => lenis.destroy();
+  }, []);
 
-  lenis.on("scroll", (e) => {
-    // console.log(e);
-  });
-
-  function raf(time) {
-    lenis.raf(time);
-    requestAnimationFrame(raf);
-  }
-
-  requestAnimationFrame(raf);
   return (
     <>
       <Header />
-     
+
       <BlackInfoContainer />
       <HowIdoIt />
       <Skills />

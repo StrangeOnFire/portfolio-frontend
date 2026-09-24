@@ -1,68 +1,63 @@
 // Site content, formerly served from MongoDB by portfolio-backend.
+import twinamicsImg from "../assets/projects/twinamics.jpg";
+import bridikImg from "../assets/projects/bridik.jpg";
+import ezageImg from "../assets/projects/ezage.jpg";
 
+// Weighted roughly 70% AI / 30% full-stack: 13 AI cards, 5 full-stack cards.
 export const skills = {
-  skillsetOne: ["HTML", "CSS", "JAVASCRIPT", "TYPESCRIPT", "NEXT.JS", "REACT.JS"],
+  skillsetOne: [
+    "LLM APPS",
+    "AI AGENTS",
+    "MULTI-AGENT SYSTEMS",
+    "RAG",
+    "PROMPT ENGINEERING",
+    "OPENAI API",
+  ],
   skillsetTwo: [
-    "TAILWIND.CSS",
-    "SHADCN/UI",
-    "FRAMER-MOTION",
-    "MATERIAL-UI",
-    "RESPONSIVE_DESIGN",
-    "UI/UX",
+    "PYTHON",
+    "EMBEDDINGS",
+    "VECTOR SEARCH",
+    "MILVUS/ZILLIZ",
+    "VOICE AI",
+    "CONVERSATIONAL AI",
   ],
   skillsetThree: [
+    "KNOWLEDGE GRAPHS",
+    "NEXT.JS",
     "NODE.JS",
-    "EXPRESS.JS",
+    "TYPESCRIPT",
     "MONGODB",
-    "FIREBASE",
-    "REDUX_TOOLKIT",
-    "SOCKET.IO",
+    "DOCKER",
   ],
-  NumberOfPixelsToSlideTo: "-2100px",
 };
 
 export const links = {
   github: "https://github.com/StrangeOnFire",
-  linkedin: "https://www.linkedin.com/in/ayush-kumar-a90999285/",
+  linkedin: "https://www.linkedin.com/in/ayush-kumar-india/",
   resume:
     "https://drive.google.com/file/d/1xBbgHRCKGWQtaa3lfrobEHdrumKIKIYF/view?usp=sharing",
 };
 
 export const projects = [
   {
-    heading: "Ezage",
-    subHeading: "Influencer marketing Platform",
-    link: "https://ezage.ai",
-    imageLink:
-      "https://firebasestorage.googleapis.com/v0/b/ez-the-one-app.appspot.com/o/Screenshot%202025-12-30%20133336.png?alt=media&token=2894d995-1c7f-48f0-9082-37e56a5fb9ff",
-  },
-  {
     heading: "Twinamics",
-    subHeading: "B2B Enterprise AI Digital Twin",
+    subHeading:
+      "Data-to-action AI platform: digital twins, multi-agent orchestration, RAG and voice AI",
     link: "https://twinamics.com",
-    imageLink:
-      "https://firebasestorage.googleapis.com/v0/b/ez-the-one-app.appspot.com/o/Screenshot%202025-09-18%20181131.png?alt=media&token=7f1a38b4-f99b-4ff2-bcdf-3f02a89a7be6",
+    imageLink: twinamicsImg.src,
   },
   {
     heading: "Bridik",
     subHeading:
-      "Uses AI to analyze your current skill set against market demands.",
+      "AI career platform: OpenAI-powered skill-gap analysis and personalised action plans",
     link: "https://bridik.in",
-    imageLink:
-      "https://media.licdn.com/dms/image/v2/D4D22AQHygbSfVzYK1Q/feedshare-shrink_800/feedshare-shrink_800/0/1726336346082?e=1729728000&v=beta&t=MusXQoK1ozBRc95TKKPqfwO6k8bDnDV61td2R6BATAs",
+    imageLink: bridikImg.src,
   },
   {
-    heading: "Furnigoods",
-    subHeading: "E-store for ordering furnitures online",
-    link: "https://furnigoodsbyayush.netlify.app/",
-    imageLink:
-      "https://firebasestorage.googleapis.com/v0/b/deft-envoy-325210.appspot.com/o/Screenshot%202023-12-10%20100420.png?alt=media&token=2bef9378-98a4-4862-8a5c-defa652aecb6",
-  },
-  {
-    heading: "Yoganation",
-    subHeading: "yoganation teaches you yoga and it's benifits",
-    link: "https://yoganation.netlify.app/",
-    imageLink:
-      "https://firebasestorage.googleapis.com/v0/b/deft-envoy-325210.appspot.com/o/yoga.jpg?alt=media&token=5768ffeb-e6b2-44f7-9733-bd37e9e4f85e",
+    heading: "Ezage",
+    subHeading:
+      "Influencer & brand marketplace: microservices, real-time chat and Instagram Graph API",
+    link: "https://ezage.ai",
+    imageLink: ezageImg.src,
   },
 ];
