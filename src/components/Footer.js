@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
 import "../css/footer.css";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { interpolate } from "flubber";
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import axios from "axios";
+import { links } from "../data/content";
 // -------------------------------------------------------
 export default function Footer() {
   const ref = useRef();
@@ -21,21 +21,7 @@ export default function Footer() {
     mixer: (a, b) => interpolate(a, b),
   });
   const scale = useTransform(scrollYProgress, [0.7, 1], [0.8, 1]);
-   const [links, setLinks] = useState({});
-  useEffect(() => {
-    axios
-      .get(`${process.env.REACT_APP_SERVER_LINK}/links/`)
-      .then((response) => {
-        setLinks(response.data);
-      })
-      .catch((err) =>
-        console.log(
-          "some error happened while connecting to backend in links section" +
-            err
-        )
-      );
-  }, []);
-  
+
   return (
     <>
     <motion.div ref={ref} className="footer">

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
 import donutImg from "../assets/donut-min.png";
 import { useMotionValue, motion, useSpring, useTransform } from "framer-motion";
 import { FiArrowRight } from "react-icons/fi";
@@ -6,47 +6,28 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import "../css/projects.css";
 import ScrollText from "./ScrollText";
-import axios from "axios";
+import { projects } from "../data/content";
 // ------------------------------------------------
 export default function Projects() {
-  const [projects, setProjects] = useState({});
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    axios
-      .get(`${process.env.REACT_APP_SERVER_LINK}/projects/`)
-      .then((response) => {
-        setProjects(response.data);
-        setLoading(false);
-      })
-      .catch((err) =>
-        console.log(
-          "some error happened while connecting to backend in projects section" +
-            err
-        )
-      );
-  }, []);
   return (
     <>
-      {!loading && (
-        <div className="projects ">
-          <div className="project-pcVersion">
-            <div className="projects-heading">
-              <h1 className="bold gray">
-                PR
-                <img src={donutImg} alt="donut img" />
-                JECTS
-              </h1>
-            </div>
-
-            <ProjectPcVersion projects={projects} />
+      <div className="projects ">
+        <div className="project-pcVersion">
+          <div className="projects-heading">
+            <h1 className="bold gray">
+              PR
+              <img src={donutImg} alt="donut img" />
+              JECTS
+            </h1>
           </div>
 
-          <div className="project-mobileVersion">
-            <ProjectMobileVersion projects={projects} />
-          </div>
+          <ProjectPcVersion projects={projects} />
         </div>
-      )}
+
+        <div className="project-mobileVersion">
+          <ProjectMobileVersion projects={projects} />
+        </div>
+      </div>
     </>
   );
 }
@@ -62,7 +43,7 @@ const ProjectMobileVersion = ({ projects }) => {
         loop={true}
         className="mySwiper"
       >
-        {projects.project.map((item, idx) => {
+        {projects.map((item, idx) => {
           return (
             <SwiperSlide key={idx}>
               <div className="project-card-mobile">
@@ -84,7 +65,7 @@ const ProjectPcVersion = ({ projects }) => {
   return (
     <section className="project-container-pc ">
       <div className="project-showcase-pc mx-auto max-w-5xl">
-        {projects.project.map((item, idx) => {
+        {projects.map((item, idx) => {
           return (
             <ProjectCardPC
               heading={item.heading}

@@ -9,10 +9,22 @@ export default function Contact() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [messageSent, setMessageSent] = useState(false);
-  
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
   const handleSubmit = () => {
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      setError("Please fill in all the fields.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("Please enter a valid e-mail address.");
+      return;
+    }
+    setSending(true);
+    setError("");
     axios
-      .post(`${process.env.REACT_APP_SERVER_LINK}/form/`, {
+      .post("/api/contact", {
         name,
         email,
         message,
@@ -23,11 +35,15 @@ export default function Contact() {
         setMessage("");
         setMessageSent(true);
       })
-      .catch((err) =>
-        console.log(
-          "some error happened while submitting form to backend" + err
-        )
-      );
+      .catch((err) => {
+        console.log("some error happened while submitting form" + err);
+        setError(
+          err.response?.status === 400
+            ? "Please check your name, e-mail and message and try again."
+            : "Couldn't send your message. Please email me at info.ayushkumar@gmail.com instead."
+        );
+      })
+      .finally(() => setSending(false));
   };
 
   return (
@@ -58,6 +74,7 @@ export default function Contact() {
                   type="text"
                   placeholder="Ayush"
                   value={name}
+                  maxLength={100}
                   onChange={(e) => setName(e.target.value)}
                   name="name"
                 />
@@ -68,6 +85,7 @@ export default function Contact() {
                   type="email"
                   placeholder="Your@email.here"
                   value={email}
+                  maxLength={200}
                   name="email"
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -78,13 +96,19 @@ export default function Contact() {
                   rows={6}
                   placeholder="type here.."
                   value={message}
+                  maxLength={5000}
                   name="messageToAyush"
                   onChange={(e) => setMessage(e.target.value)}
                 />
               </label>
               <div className="form-btn-div">
-                <button className="gray bold bg-green" onClick={handleSubmit}>
-                  SUBMIT
+                {error && <p>{error}</p>}
+                <button
+                  className="gray bold bg-green"
+                  onClick={handleSubmit}
+                  disabled={sending}
+                >
+                  {sending ? "SENDING..." : "SUBMIT"}
                 </button>
               </div>
             </div>
