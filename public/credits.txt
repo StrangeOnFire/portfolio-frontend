@@ -1,0 +1,20 @@
+Credits for ayush-portfolio
+===========================
+
+3D models used under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+All were simplified and recoloured for this site.
+
+  "[HW-XYZ_school] detailed draft of tuk-tuk" by iraida
+      https://sketchfab.com/3d-models/916b76665fb9458cac7473bd446cdd98
+  "Coconut Palm" by evolveduk
+      https://sketchfab.com/3d-models/26e787f2ff2e4c0fb004c3b0210805a3
+  "Hindustan Ambassador" by rSquare
+      https://sketchfab.com/3d-models/a84ef7126b2b43adb7b4b28a4d42e5fb
+  "Boi Zebu/ bull Zebu" by plinioranhel
+      https://sketchfab.com/3d-models/edcd0d2bd8ba4294b49cb9092c21a30e
+  "Fishing boat" by aurelien.d
+      https://sketchfab.com/3d-models/2f894eb760ca49eca14c38c2d49058a1
+
+Skies, surfaces, the cliff and the plastic chair are from Poly Haven (CC0): https://polyhaven.com
+Built with three.js (MIT), Lenis (MIT) and Next.js (MIT).
+Typefaces Montserrat, Tilt Neon and Yatra One are used under the SIL Open Font License.

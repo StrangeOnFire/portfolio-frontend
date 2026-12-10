@@ -1,22 +1,48 @@
+import localFont from "next/font/local";
+import { Montserrat, Tilt_Neon, Yatra_One } from "next/font/google";
 import "lenis/dist/lenis.css";
-import "../css/common.css";
-import "../App.css";
+import "../css/site.css";
+
+const display = localFont({
+  src: "../assets/oldschool-grotesk-extrabold.woff2",
+  weight: "800",
+  variable: "--font-display",
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
+const body = Montserrat({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+// These two are only ever painted onto signs inside the 3D world, so they load with it.
+const neon = Tilt_Neon({ subsets: ["latin"], variable: "--font-neon", display: "swap", preload: false });
+const hindi = Yatra_One({ subsets: ["devanagari", "latin"], weight: "400", variable: "--font-hindi", display: "swap", preload: false });
+
+const title = "Ayush Kumar | AI Engineer";
+const description =
+  "Ayush Kumar, AI engineer building agentic systems, LLM and RAG applications, and the full-stack products they run in.";
+
+// Vercel fills this in at build time; links in shared previews need a full address.
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export const metadata = {
-  title: "Ayush Kumar | AI Engineer",
-  description:
-    "Ayush Kumar, AI engineer building agentic systems, LLM and RAG applications, and the full-stack products they run in.",
+  ...(site && { metadataBase: new URL(`https://${site}`) }),
+  title,
+  description,
+  openGraph: { title, description, type: "website" },
+  twitter: { card: "summary_large_image", title, description },
   icons: { icon: "/logo.png", apple: "/logo.png" },
   manifest: "/manifest.json",
 };
 
 export const viewport = {
-  themeColor: "#000000",
+  themeColor: "#0c1512",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      data-mode="boot"
+      className={`${display.variable} ${body.variable} ${neon.variable} ${hindi.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

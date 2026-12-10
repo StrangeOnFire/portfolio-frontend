@@ -14,6 +14,7 @@
 /out/
 
 # misc
+.capture
 .DS_Store
 .env
 .vercel

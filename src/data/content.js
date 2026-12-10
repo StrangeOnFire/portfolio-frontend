@@ -1,4 +1,4 @@
-// Site content, formerly served from MongoDB by portfolio-backend.
+// Site content.
 import twinamicsImg from "../assets/projects/twinamics.jpg";
 import bridikImg from "../assets/projects/bridik.jpg";
 import ezageImg from "../assets/projects/ezage.jpg";
