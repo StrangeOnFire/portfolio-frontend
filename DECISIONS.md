@@ -13,3 +13,11 @@ Newest last. Rejections are here so nobody reopens them by accident.
 - **2026-12-11** The horn button is not a gate. Sound is offered, scrolling never waits for it.
 - **2026-12-11** The clock shows the time in India. It used to show the visitor's own time and call it India.
 - **2026-12-11** Removed the old site's sections and Swiper, Framer Motion, Flubber, axios and react-icons with them.
+
+## Review fixes (11 December 2026)
+
+- **A lost graphics context restarts the ride** in the same place, one tier lower. Twice within a minute, and it falls back to stills at the same section. Each ride makes its own canvas, because a lost one cannot be drawn on again.
+- **Links within the page cut to black when the target is more than 1.2 sections away**, instead of scrolling past everything on the way. Focus moves to the section, so the keyboard carries on from there.
+- **Lamp-posts and palms dissolve before they reach the lens** (`DISSOLVE` in `glsl.js`).
+- **The resolution is changed before a frame is drawn, never after**: resizing a canvas wipes it.
+- **Phone layout is chosen by shape** (`max-aspect-ratio: 21/20`), to match the 3D title. Phones on their side have their own block in `site.css`.

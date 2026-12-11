@@ -25,9 +25,9 @@ const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 
 /**
  * @param canvas, quality (a tier), base (where the world's files live), skills (18 names), images (3 project pictures),
- *        fonts ({ display, body, neon, hindi }), onProgress(0..1), still (no camera drift, for captures)
+ *        fonts ({ display, body, neon, hindi }), onProgress(0..1), wanted() (false: stop loading), still (no camera drift, for captures)
  */
-export async function createWorld({ canvas, quality, base = '/world/', name = 'AYUSH KUMAR', skills, images, fonts, onProgress = () => {}, still = false, debug = false }) {
+export async function createWorld({ canvas, quality, base = '/world/', name = 'AYUSH KUMAR', skills, images, fonts, onProgress = () => {}, wanted = () => true, still = false, debug = false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.shadowMap.enabled = quality.shadow > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.info.autoReset = false;
@@ -50,6 +50,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   for (const n of ['tuktuk', 'palm', 'cliff', 'car', 'chair', 'zebu', 'boat']) jobs.push(step(gl.loadAsync(`${base}models/${n}.glb`)).then((g) => { models[n] = g; }));
   images.forEach((src, i) => jobs.push(step(tl.loadAsync(src)).then((t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = quality.aniso; pics[i] = t; })));
   await Promise.all(jobs);
+  if (!wanted()) { renderer.dispose(); return null; }
   for (const m of ['c', 'n']) { const t = tex[`plaster_${m}`]; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = quality.aniso; if (m === 'c') t.colorSpace = THREE.SRGBColorSpace; }
 
   // ---- build
@@ -76,13 +77,13 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   const fill = new THREE.DirectionalLight('#ffd9c8', 0.4); scene.add(fill, fill.target);
 
   const mirror = quality.mirror ? createMirror(quality.mirror) : null; if (mirror) { mirror.cam.layers.enable(2); U.uMirrorOn.value = 1; }
-  const post = createPost(renderer, quality);
+  const post = createPost(renderer, quality); title.mat.uniforms.uRes = post.uniforms.uRes;
 
   let W = 1, H = 1, aspect = 1;
   function resize(w = window.innerWidth, h = window.innerHeight) {
-    W = w; H = h; aspect = w / h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+    W = w; H = h; aspect = w / h; frameNo = 0; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     const pw = Math.floor(w * dpr), ph = Math.floor(h * dpr); post.size(pw, ph); mirror?.size(pw, ph);
-    const px = Math.max(1, (ph / 900) * 1.1); scenery.setPx(px); traffic.setPx(ph / 900); state.px = px; title.layout(aspect);
+    const px = Math.max(1, (ph / 900) * 1.1); scenery.setPx(px); traffic.setPx(ph / 900); state.px = px; title.layout(aspect, h);
   }
 
   // What is not needed for the opening shot, where on the ride (b) it matters, and whether it may be shown yet.
@@ -108,7 +109,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     U.uScanPos.value.set(car.pos.x, ROAD_Y + 1.9, car.pos.z, 0); U.uScan.value.y = (t * 9) % U.uScan.value.z;
     U.uWind.value = 1 + 0.5 * U.uRain.value;
     G.uLampTo.value = tod < 0.14 ? -60 : s + 10 + 1700 * ss(0.14, 0.34, tod);
-    G.uCull.value.set(s - K('r') * Math.cos((K('th') * Math.PI) / 180), 5 * ss(1.1, 1.2, b) * (1 - ss(1.86, 1.96, b)));
+    G.uCull.value.set(s - K('r') * Math.cos((K('th') * Math.PI) / 180), 5 * (ss(1.1, 1.2, b) * (1 - ss(2.28, 2.42, b)) + ss(7.88, 7.95, b) * (1 - ss(8.3, 8.36, b))));
     car.update(s, d, speed, night, scan, t);
     const near = quality.low ? (high > 0 ? 260 : 190) : high > 0 ? 1600 : Math.abs(camera.position.y - ROAD_Y) < 7 ? 300 : 640;
     palms.window(s - (quality.low ? 30 : 80), s + near); lamps.window(s - 80, s + near + (high > 0 ? 1400 : 160));

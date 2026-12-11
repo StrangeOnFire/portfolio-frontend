@@ -13,15 +13,15 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const CHEATS = ["DIWALI", "MONSOON", "LOVE", "CHAI"];
 
 export default function Ride() {
-  const canvas = useRef(null);
+  const host = useRef(null);
   const hud = useRef(null);
 
   useEffect(() => {
     const root = document.documentElement;
     const H = hud.current;
     const beats = [...document.querySelectorAll("[data-beat]")];
-    let tops = [], heights = [], vh = 1, alive = true, raf = 0;
-    let world = null, sound = null, lenis = null, detach = () => {};
+    let tops = [], heights = [], vh = 1, gone = false, lostAt = -Infinity;
+    let sound = null, stop = () => {}; // `stop` ends the ride in progress
 
     // ---- where are we? A section number, plus how far through it
     const measure = () => {
@@ -48,12 +48,47 @@ export default function Ride() {
     };
 
     const still = () => {
+      measure();
+      const here = Math.min(beats.length - 1, Math.floor(place(window.scrollY)));
       root.dataset.mode = "still";
       H?.setMode("still");
+      // The page is far shorter this way: stay with the section you were on.
+      if (here > 0) beats[here].scrollIntoView({ behavior: "instant" });
     };
+    const fail = (err) => { console.error(err); stop(); still(); };
+
+    // Sound belongs to the visit, not to any one ride.
+    let making = null;
+    const audio = () => (making ??= (async () => {
+      // Opened before anything is waited for: an iPhone only allows it while the tap is still fresh.
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx.resume();
+      const { createAudio } = await import("../../world/audio.js");
+      sound = createAudio(ctx);
+    })());
+    const hush = () => { if (sound?.on) { sound.toggle(false); H.setSound(false); } };
+    const onHidden = () => sound?.hidden(document.hidden);
+    document.addEventListener("visibilitychange", onHidden);
 
     async function start(tier) {
-      const el = canvas.current;
+      let alive = true, raf = 0, world = null, lenis = null, detach = () => {};
+      // Once the graphics card has dropped a canvas it cannot be drawn on again, so every ride brings its own.
+      const el = document.createElement("canvas");
+      el.className = "ride";
+      host.current.replaceChildren(el);
+      stop = () => { alive = false; cancelAnimationFrame(raf); detach(); lenis?.destroy(); world?.dispose(); delete window.__world; };
+      el.addEventListener("webglcontextlost", () => {
+        if (!alive) return;
+        stop(); hush();
+        // It happens, mostly to phones that have been away in another app. Start again; if it happens twice in a minute, give up.
+        const twice = performance.now() - lostAt < 60000;
+        lostAt = performance.now();
+        if (twice) return still();
+        H.setMode("loading");
+        const again = () => { if (!gone) start(tier === "high" ? "medium" : "low").catch(fail); };
+        if (document.hidden) document.addEventListener("visibilitychange", again, { once: true });
+        else setTimeout(again, 400);
+      });
       H.setMode("loading");
       const css = getComputedStyle(root);
       const face = (name, fallback) => `${css.getPropertyValue(name).trim() || fallback}, ${fallback}`;
@@ -66,7 +101,7 @@ export default function Ride() {
         document.fonts.load(`400 40px ${fonts.hindi}`, "चाय").catch(() => {}),
       ]);
       if (!alive) return;
-      world = await createWorld({
+      const made = await createWorld({
         canvas: el,
         quality: TIERS[tier],
         name: "AYUSH KUMAR",
@@ -75,13 +110,22 @@ export default function Ride() {
         fonts,
         debug: process.env.NODE_ENV !== "production",
         onProgress: (p) => H.setProgress(p),
+        wanted: () => alive,
       });
-      if (!alive) return world.dispose();
+      if (!alive) return made?.dispose();
+      world = made;
 
       const fine = matchMedia("(pointer: fine)").matches;
-      lenis = new Lenis({ autoRaf: false, lerp: 0.11, anchors: true });
+      if (root.dataset.mode === "still") {
+        // Started by hand, part-way down the short page: carry on from the same section of the long one.
+        const here = beats.findLast((el) => el.getBoundingClientRect().top <= window.innerHeight / 2) ?? beats[0];
+        root.dataset.mode = "ride";
+        if (here !== beats[0]) window.scrollTo(0, here.getBoundingClientRect().top + window.scrollY + window.innerHeight / 2);
+      }
+      lenis = new Lenis({ autoRaf: false, lerp: 0.11 });
       measure();
       let b = place(window.scrollY), t0 = performance.now(), last = t0, speed = 0;
+      let cutTo = null, cut = 0; // a jump down the road: where to, and how dark it is
       let smooth = 16.7, room = 0, wait = 2, dropped = 0;
       const v = world.cow.position.clone(), top = world.cow.position.clone(), screen = v.clone();
 
@@ -107,12 +151,18 @@ export default function Ride() {
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
         lenis.raf(now);
+        let jumped = false;
+        if (cutTo !== null) {
+          cut = Math.min(1, cut + dt / 0.22);
+          if (cut === 1) { lenis.scrollTo(cutTo, { immediate: true, force: true }); b = place(cutTo); cutTo = null; jumped = true; delete root.dataset.cut; }
+        } else if (cut) cut = Math.max(0, cut - dt / 0.55);
+        world.post.uniforms.uFade.value = cut * cut * (3 - 2 * cut);
         const y = window.scrollY, target = place(y);
         b += (target - b) * (1 - Math.exp(-6.5 * dt));
-        const at = world.draw(b, (now - t0) / 1000, dt);
+        if (settled) adapt(dt); // before drawing: changing the size of a canvas wipes it
+        const at = world.draw(b, (now - t0) / 1000, jumped ? 0 : dt);
         speed = at.speed;
         paint(y);
-        if (settled) adapt(dt);
 
         // ---- what the page shows about the ride
         const step = b > 3.2 && b < 3.48 ? "see" : b >= 3.48 && b < 3.7 ? "think" : b >= 3.7 && b < 3.97 ? "act" : "";
@@ -163,18 +213,34 @@ export default function Ride() {
         if (w === w0 && Math.abs(h - h0) < 140 && !fine) return;
         w0 = w; h0 = h; world.resize(w, fine ? h : Math.max(h, screenHeight()));
       };
-      const screenHeight = () => canvas.current.getBoundingClientRect().height;
+      const screenHeight = () => el.getBoundingClientRect().height;
       const onPointer = (e) => { world.pointer.x = (e.clientX / w0) * 2 - 1; world.pointer.y = 1 - (e.clientY / h0) * 2; };
-      const onLost = (e) => { e.preventDefault(); alive = false; cancelAnimationFrame(raf); lenis.destroy(); still(); };
+      const goTo = (to) => {
+        const y = Math.round(to.getBoundingClientRect().top + window.scrollY); // Lenis never quite arrives at half a pixel
+        // A long way off? Cut to black and back in, as games do, instead of hurling everyone down the road.
+        if (Math.abs(place(y) - b) > 1.2) { cutTo = y; root.dataset.cut = ""; } else lenis.scrollTo(y);
+        // Anyone using a keyboard carries on from where they have landed, not from the menu.
+        const section = to.closest("[data-beat]") ?? to;
+        section.tabIndex = -1; section.focus({ preventScroll: true });
+      };
+      const onClick = (e) => {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const link = e.target.closest?.('a[href^="#"]'), to = link && document.getElementById(link.hash.slice(1));
+        if (!to) return;
+        e.preventDefault();
+        if (link.hash !== location.hash) history.pushState(null, "", link.hash);
+        goTo(to);
+      };
       let typed = "";
       const cheat = (code) => {
         if (code === "DIWALI") world.state.fireWish = world.state.fireWish ? 0 : 1;
         if (code === "MONSOON") world.state.rainWish = world.state.rainWish === null ? 1 : null;
         if (code === "LOVE") world.state.glowBoost = world.state.glowBoost ? 0 : 1;
-        if (code === "CHAI") lenis.scrollTo("#contact");
+        if (code === "CHAI") goTo(document.getElementById("contact"));
         H.toast(`Cheat activated: ${code}`);
       };
       const onKey = (e) => {
+        if (e.key === "Tab") lenis.reset(); // let the browser bring what is focused into view
         if (e.target.closest?.("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key.length !== 1) return;
         typed = (typed + e.key.toUpperCase()).slice(-10);
@@ -184,43 +250,40 @@ export default function Ride() {
       window.addEventListener("resize", onResize);
       if (fine) window.addEventListener("pointermove", onPointer, { passive: true });
       window.addEventListener("keydown", onKey);
-      el.addEventListener("webglcontextlost", onLost);
+      document.addEventListener("click", onClick);
       world.resize(window.innerWidth, fine ? window.innerHeight : screenHeight());
 
       H.onHorn(async () => {
-        if (!sound) { const { createAudio } = await import("../../world/audio.js"); sound = createAudio(); }
+        await audio();
         if (!sound.on) { await sound.toggle(true); H.setSound(true); }
         sound.horn(); world.state.honk = 1;
       });
-      H.onSound(async () => {
-        if (!sound) { const { createAudio } = await import("../../world/audio.js"); sound = createAudio(); }
-        H.setSound(await sound.toggle());
-      });
+      H.onSound(async () => { await audio(); H.setSound(await sound.toggle()); });
       H.onLogo(() => cheat("DIWALI"));
       detach = () => {
         ro.disconnect();
         window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", onPointer); window.removeEventListener("keydown", onKey);
-        el.removeEventListener("webglcontextlost", onLost);
+        document.removeEventListener("click", onClick); delete root.dataset.cut;
       };
       console.log("%cHORN OK PLEASE", "font:800 20px sans-serif;background:#e6f75f;color:#12180f;padding:6px 12px", `\nCheats work here. Try typing ${CHEATS.slice(0, 3).join(", ")}.`);
     }
 
     const tier = pickTier();
-    H.onPlay(() => { H.setMode("loading"); start("medium").catch(still); });
+    H.onPlay(() => { lostAt = -Infinity; start("medium").catch(fail); });
     if (!tier) still();
     else {
       // Let the page paint first; the world is an enhancement.
-      const go = () => alive && start(tier).catch((err) => { console.error(err); still(); });
+      const go = () => gone || start(tier).catch(fail);
       "requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 600 }) : setTimeout(go, 120);
     }
     return () => {
-      alive = false; cancelAnimationFrame(raf); detach(); lenis?.destroy(); world?.dispose(); sound?.ctx.close(); delete window.__world;
+      gone = true; stop(); document.removeEventListener("visibilitychange", onHidden); sound?.ctx.close();
     };
   }, []);
 
   return (
     <>
-      <canvas ref={canvas} className="ride" aria-hidden="true" />
+      <div ref={host} aria-hidden="true" />
       <Hud ref={hud} resume={links.resume} />
     </>
   );

@@ -1,7 +1,7 @@
 // Sound, made in the browser: no downloads. Engine, sea, rain, a tanpura drone, the tunnel's echo, the horn.
 // Nothing plays until the visitor asks for it.
-export function createAudio() {
-  const ctx = new (window.AudioContext || window.webkitAudioContext)(), sr = ctx.sampleRate;
+export function createAudio(ctx) {
+  const sr = ctx.sampleRate;
   const master = ctx.createGain(); master.gain.value = 0; const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; master.connect(comp).connect(ctx.destination);
   const g = (v = 0, to = master) => { const n = ctx.createGain(); n.gain.value = v; n.connect(to); return n; };
   const filt = (type, f, q, to) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
@@ -29,6 +29,8 @@ export function createAudio() {
   return {
     get on() { return on; },
     async toggle(v = !on) { on = v; if (v) await ctx.resume(); set(master.gain, v ? 0.85 : 0, v ? 0.4 : 0.08); if (!v) setTimeout(() => { if (!on) ctx.suspend(); }, 500); return on; },
+    /** The tab has gone out of sight, or come back. */
+    hidden(v) { if (on) v ? ctx.suspend() : ctx.resume(); },
     horn() { if (!on) return; const t = ctx.currentTime + 0.02, h = g(1); h.connect(room); for (const at of [0, 0.2]) for (const f of [392, 494, 587]) { const o = tone(f, t + at, at ? 0.34 : 0.13, 0.16, 'sawtooth', h, 1700); o.frequency.setValueAtTime(f * 0.94, t + at); o.frequency.linearRampToValueAtTime(f, t + at + 0.04); } },
     /** Once a frame. speed in m/s; sea, rain, market and tunnel 0..1; scan 0..1. */
     update({ speed, sea: s, rain: r, market, tunnel, scan }) {

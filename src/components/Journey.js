@@ -25,7 +25,7 @@ export default function Journey() {
     <main id="content">
       <Beat name="arrival">
         <picture className="poster">
-          <source media="(max-aspect-ratio: 1/1)" srcSet="/world/stills/arrival-tall.webp" />
+          <source media="(max-aspect-ratio: 21/20)" srcSet="/world/stills/arrival-tall.webp" />
           <img src="/world/stills/arrival.webp" alt="" fetchPriority="high" />
         </picture>
         <h1 className="name">

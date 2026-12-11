@@ -3,6 +3,8 @@ export const NOISE = /* glsl */`
 float h11(float n){ return fract(sin(n)*43758.5453); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+// Dissolve what the camera is about to fly through: k is how much of it to keep.
+#define DISSOLVE(k) { float k_=k; if(k_<.999&&h21(floor(gl_FragCoord.xy)+.5)>k_) discard; }
 float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+17.7; a*=.5; } return s; }
 `;
 
@@ -33,7 +35,7 @@ vec3 machineVision(vec3 col, vec3 w){
   float keep=step(h,.95*exp(-l*.018));     // the further away, the fewer come back
   float dotM=smoothstep(.33,.33-max(.15,aa*.6),length(c))*(1.-smoothstep(.5,1.2,aa))*keep+.07*smoothstep(.5,1.2,aa);
   float wave=mod(l-uScan.y,uScan.z); float sweep=exp(-(uScan.z-wave)*1.1)+exp(-wave*3.)*.6;
-  float beam=exp(-fract(az*.15915-uTime*.33)*3.4);  // the spinning head: freshest returns are brightest
+  float turn=fract(az*.15915-uTime*.33), beam=exp(-turn*3.4)*smoothstep(0.,.08,turn);  // the spinning head: freshest returns are brightest
   float fall=exp(-l*.026);
   vec3 hue=mix(vec3(.80,.96,.22),vec3(.16,.72,.78),clamp(l*.030+r.y*.07,0.,1.));
 #ifdef SCAN_HOT

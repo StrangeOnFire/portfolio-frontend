@@ -64,9 +64,9 @@ export default function Hud({ ref, resume }) {
       spot(o) {
         const n = spot.current; if (!n) return;
         n.style.opacity = o ? 1 : 0; if (!o) return;
-        const h = o.h * window.innerHeight * 1.05, w = h * 1.3;
-        n.style.width = `${w}px`; n.style.height = `${h}px`; n.style.transform = `translate(${o.x * window.innerWidth - w / 2}px, ${o.y * window.innerHeight - h / 2}px)`;
-        n.dataset.plan = String(o.plan);
+        const h = o.h * window.innerHeight * 1.05, w = h * 1.3, top = o.y * window.innerHeight - h / 2;
+        n.style.width = `${w}px`; n.style.height = `${h}px`; n.style.transform = `translate(${o.x * window.innerWidth - w / 2}px, ${top}px)`;
+        n.dataset.plan = String(o.plan); n.dataset.high = String(top < 100); // no room above for its label
       },
       toast(t) { const n = toast.current; n.textContent = t; n.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => n.classList.remove("on"), 2600); },
       onHorn(f) { on.current.horn = f; }, onSound(f) { on.current.sound = f; }, onLogo(f) { on.current.logo = f; }, onPlay(f) { on.current.play = f; },

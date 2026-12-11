@@ -2,25 +2,27 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch, U } from './air.js';
+import { NOISE } from './glsl.js';
 import { at, yaw, L, S, ROAD_Y } from './route.js';
 import { Scatter, rng } from './scatter.js';
 import { LAMP_GAP, G } from './ground.js';
 
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
 const place = (s, d, h, ry, k = 1, tilt = 0) => new THREE.Matrix4().compose(at(s, d, h, v).clone(), q.setFromEuler(e.set(tilt, ry, 0)).clone(), sc.set(k, k, k).clone());
+const near = (a, b) => `DISSOLVE(smoothstep(${a.toFixed(1)},${b.toFixed(1)},length(vW-cameraPosition)))`; // metres from the lens: gone, all there
 const inTunnel = (s, pad = 8) => s > S.tunnelIn - pad && s < S.tunnelOut + pad;
 
 export function createPalms(gltf, quality) {
   const get = (n) => gltf.scene.getObjectByName(n);
   const sway = /* glsl */`{ vec3 ip=vec3(instanceMatrix[3]); float ph=ip.x*.13+ip.z*.17; float up=max(transformed.y,0.); float b=up*up*.0035*uWind; transformed.x+=b*(sin(uTime*.9+ph)+.6); transformed.z+=b*.6*sin(uTime*.7+ph*1.3); `;
-  const bark = patch(new THREE.MeshStandardMaterial({ map: get('bark0').material.map, normalMap: get('bark0').material.normalMap, roughness: 0.95, vertexColors: true }), { vertex: sway + '}', fPars: 'uniform float uWet;', color: 'diffuseColor.rgb*=.72;' });
+  const bark = patch(new THREE.MeshStandardMaterial({ map: get('bark0').material.map, normalMap: get('bark0').material.normalMap, roughness: 0.95, vertexColors: true }), { vertex: sway + '}', fPars: 'uniform float uWet;', color: `diffuseColor.rgb*=.72; ${near(3, 8)}` });
   const leafMap = get('leaf0').material.map; leafMap.anisotropy = 4;
   const leaf = patch(new THREE.MeshStandardMaterial({ map: leafMap, side: THREE.DoubleSide, roughness: 0.5, alphaTest: 0.5, alphaToCoverage: quality.samples > 0 }), {
     uniforms: { uSunCol: U.uSunCol },
     vertex: sway + `float tip=length(transformed.xz); transformed.y+=sin(uTime*2.1+ph+tip*1.7+up)*.05*tip*uWind; transformed.x+=sin(uTime*1.7+up*2.+ph)*.03*tip*uWind; }`,
     fPars: 'uniform vec3 uSunCol;',
     // Sharpen the mip-mapped alpha so fronds stay full in the distance, and grade the leaf darker and drier.
-    color: 'diffuseColor.a=clamp((diffuseColor.a-.35)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.); diffuseColor.rgb*=vec3(.62,.60,.40);',
+    color: 'diffuseColor.a=clamp((diffuseColor.a-.35)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.); diffuseColor.rgb*=vec3(.62,.60,.40);' + near(3, 8),
     // Light through the leaf when the sun is behind it.
     emit: '{ vec3 vd=normalize(vW-cameraPosition); float t=pow(max(dot(vd,uSunDir),0.),3.); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.1,1.0,.35)*uSunCol*t*.42; }',
   });
@@ -57,16 +59,17 @@ export function createLamps() {
   const bulb = mergeGeometries([1, -1].map((k) => { const b = new THREE.BoxGeometry(0.62, 0.05, 0.2); b.translate(2.65 * k, 8.86, 0); return strip(b); }));
   // Glow: a soft cone of lit air under each head, plus a camera-facing halo made by bloom.
   const cone = mergeGeometries([1, -1].map((k) => { const c = new THREE.CylinderGeometry(0.22, 3.1, 8.4, 18, 1, true); c.translate(2.65 * k, 4.65, 0); return c; }));
-  // On the tracking shot the camera rides outside the lamp-posts: the one that would cross the lens is left out.
-  const mMetal = patch(new THREE.MeshStandardMaterial({ color: '#2a2d2c', metalness: 0.7, roughness: 0.5 }), { uniforms: G, vPars: 'attribute float aS; uniform vec2 uCull;', vertex: 'if(abs(aS-uCull.x)<uCull.y) transformed*=0.;' });
+  // On the tracking shot the camera rides outside the lamp-posts, then rises between them, and it swings past more at the end: whichever would cross the lens melts away.
+  const keep = 'attribute float aS; uniform vec2 uCull; varying float vKeep; float kept(){ return uCull.y<.01?1.:smoothstep(uCull.y,uCull.y*2.2,abs(aS-uCull.x)); }';
+  const mMetal = patch(new THREE.MeshStandardMaterial({ color: '#2a2d2c', metalness: 0.7, roughness: 0.5 }), { uniforms: G, vPars: keep, vertex: 'vKeep=kept();', fPars: 'varying float vKeep;', color: `DISSOLVE(vKeep) ${near(1.5, 5)}` });
   const on = /* glsl */`varying float vOn; uniform float uLampTo,uLampFrom,uLamp;`;
   const mBulb = new THREE.ShaderMaterial({
-    uniforms: { ...U, ...G }, vertexShader: `attribute float aS; ${on} varying vec3 vW; void main(){ vOn=smoothstep(uLampTo+2.,uLampTo-2.,aS)*step(uLampFrom,aS)*uLamp; vec4 w=instanceMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `${on} varying vec3 vW; uniform vec4 uScan; void main(){ gl_FragColor=vec4(mix(vec3(.25,.25,.26),vec3(1.,.66,.32)*22.,vOn)*(1.-uScan.x),1.); }`,
+    uniforms: { ...U, ...G }, vertexShader: `${keep} ${on} varying vec3 vW; void main(){ vKeep=kept(); vOn=smoothstep(uLampTo+2.,uLampTo-2.,aS)*step(uLampFrom,aS)*uLamp; vec4 w=instanceMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `${NOISE} ${on} varying float vKeep; varying vec3 vW; uniform vec4 uScan; void main(){ DISSOLVE(vKeep) ${near(1.5, 5)} gl_FragColor=vec4(mix(vec3(.25,.25,.26),vec3(1.,.66,.32)*22.,vOn)*(1.-uScan.x),1.); }`,
   });
   const mCone = new THREE.ShaderMaterial({
     uniforms: { ...U, ...G }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute float aS; ${on} varying vec2 vC; varying vec3 vN,vP; void main(){ vOn=smoothstep(uLampTo+2.,uLampTo-2.,aS)*step(uLampFrom,aS)*uLamp; vC=uv; vec4 w=instanceMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    vertexShader: `${keep} ${on} varying vec2 vC; varying vec3 vN,vP; void main(){ vKeep=kept(); vOn=smoothstep(uLampTo+2.,uLampTo-2.,aS)*step(uLampFrom,aS)*uLamp*vKeep; vC=uv; vec4 w=instanceMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `${on} varying vec2 vC; varying vec3 vN,vP; uniform float uRain; uniform vec4 uScan; void main(){ vec3 V=normalize(cameraPosition-vP); float e=abs(dot(normalize(vN),V)); float a=pow(clamp(e,0.,1.),2.2)*pow(clamp(vC.y,0.,1.),2.4)*(.05+.05*uRain); gl_FragColor=vec4(vec3(1.,.62,.3)*a*vOn*1.6*(1.-uScan.x),1.); }`,
   });
   const list = [];
