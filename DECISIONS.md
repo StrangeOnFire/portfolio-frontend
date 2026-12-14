@@ -21,3 +21,11 @@ Newest last. Rejections are here so nobody reopens them by accident.
 - **Lamp-posts and palms dissolve before they reach the lens** (`DISSOLVE` in `glsl.js`).
 - **The resolution is changed before a frame is drawn, never after**: resizing a canvas wipes it.
 - **Phone layout is chosen by shape** (`max-aspect-ratio: 21/20`), to match the 3D title. Phones on their side have their own block in `site.css`.
+
+## Analytics (15 December 2026)
+
+- **Umami Cloud**, free plan, no cookies. Vercel's free plan has no custom events, and on a one-page site page views alone say nothing.
+- **Only on the live site**: the script is rendered when `VERCEL_ENV` is `production`, so previews and local builds count nothing.
+- **What is counted**: how far down people get (`Reached 1 Statement` … `Reached 9 Finale`, once each), whether they got the 3D ride (quality, how long it took to start) or the stills (and why), graphics resets, clicks marked with `data-track`, cheat codes, sound on, and whether the contact form sent. Uncaught errors go to Umami's error list.
+- **Not `data-umami-event`**: on a same-tab link Umami stops the click and navigates by itself, which breaks the ride's own links. `src/components/track.js` counts `data-track` clicks instead.
+- **`data-exclude-hash`**: the menu changes only the `#`, which must not count as a new page.

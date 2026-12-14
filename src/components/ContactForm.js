@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "./track";
 
 const EMAIL = "info.ayushkumar@gmail.com";
 
@@ -21,7 +22,8 @@ export default function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (res.ok) return setState("sent");
+      if (res.ok) { track("Contact form sent"); return setState("sent"); }
+      track("Contact form failed", { why: res.status === 400 ? "rejected" : `server ${res.status}` });
       setState("idle");
       setError(
         res.status === 400
@@ -29,6 +31,7 @@ export default function ContactForm() {
           : `Couldn’t send your message. Please email me at ${EMAIL} instead.`
       );
     } catch {
+      track("Contact form failed", { why: "no connection" });
       setState("idle");
       setError(`Couldn’t send your message. Please email me at ${EMAIL} instead.`);
     }

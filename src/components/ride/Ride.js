@@ -6,11 +6,13 @@ import { useEffect, useRef } from "react";
 import Lenis from "lenis";
 import { links, projects, skills } from "../../data/content";
 import { pickTier } from "./tier";
+import { countClicks, report, took, track } from "../track";
 import Hud from "./Hud";
 
 const NAMES = [...skills.skillsetOne, ...skills.skillsetTwo, ...skills.skillsetThree];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const CHEATS = ["DIWALI", "MONSOON", "LOVE", "CHAI"];
+const LABEL = { statement: "Statement", about: "About", how: "How I do it", skills: "Skills", contact: "Contact", finale: "Finale" };
 
 export default function Ride() {
   const host = useRef(null);
@@ -47,7 +49,8 @@ export default function Ride() {
       }
     };
 
-    const still = () => {
+    const still = (why) => {
+      track("Still pictures", { why });
       measure();
       const here = Math.min(beats.length - 1, Math.floor(place(window.scrollY)));
       root.dataset.mode = "still";
@@ -55,7 +58,16 @@ export default function Ride() {
       // The page is far shorter this way: stay with the section you were on.
       if (here > 0) beats[here].scrollIntoView({ behavior: "instant" });
     };
-    const fail = (err) => { console.error(err); stop(); still(); };
+    const fail = (err) => { console.error(err); report(err); stop(); still("error"); };
+
+    // How far down people get: each section counts once a visit, as it crosses the middle of the screen.
+    const name = (el, i) => `Reached ${i} ${LABEL[el.dataset.beat] ?? projects[+el.dataset.beat.slice(4) - 1]?.heading ?? el.dataset.beat}`;
+    const seen = new Set([beats[0]]);
+    const passing = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting && !seen.has(e.target)) { seen.add(e.target); track(name(e.target, beats.indexOf(e.target)), { mode: root.dataset.mode }); }
+    }, { rootMargin: "-50% 0px -50% 0px" });
+    beats.forEach((el) => passing.observe(el));
+    const uncount = countClicks();
 
     // Sound belongs to the visit, not to any one ride.
     let making = null;
@@ -70,7 +82,8 @@ export default function Ride() {
     const onHidden = () => sound?.hidden(document.hidden);
     document.addEventListener("visibilitychange", onHidden);
 
-    async function start(tier) {
+    async function start(tier, how) {
+      const began = how === "automatic" ? 0 : performance.now(); // automatic: from the moment the page was asked for
       let alive = true, raf = 0, world = null, lenis = null, detach = () => {};
       // Once the graphics card has dropped a canvas it cannot be drawn on again, so every ride brings its own.
       const el = document.createElement("canvas");
@@ -79,13 +92,13 @@ export default function Ride() {
       stop = () => { alive = false; cancelAnimationFrame(raf); detach(); lenis?.destroy(); world?.dispose(); delete window.__world; };
       el.addEventListener("webglcontextlost", () => {
         if (!alive) return;
-        stop(); hush();
+        stop(); hush(); track("Graphics reset", { quality: tier });
         // It happens, mostly to phones that have been away in another app. Start again; if it happens twice in a minute, give up.
         const twice = performance.now() - lostAt < 60000;
         lostAt = performance.now();
-        if (twice) return still();
+        if (twice) return still("graphics reset twice");
         H.setMode("loading");
-        const again = () => { if (!gone) start(tier === "high" ? "medium" : "low").catch(fail); };
+        const again = () => { if (!gone) start(tier === "high" ? "medium" : "low", "after a reset").catch(fail); };
         if (document.hidden) document.addEventListener("visibilitychange", again, { once: true });
         else setTimeout(again, 400);
       });
@@ -191,6 +204,7 @@ export default function Ride() {
       world.draw(b, 0, 0); paint(window.scrollY);
       root.dataset.mode = "ride"; H.setMode("ride");
       raf = requestAnimationFrame((n) => { last = n; frame(n); });
+      track("3D ride", { quality: tier, start: took(performance.now() - began), how });
 
       // Any moment can be rendered and measured on demand: tools/capture.mjs relies on this.
       window.__world = {
@@ -238,6 +252,7 @@ export default function Ride() {
         if (code === "LOVE") world.state.glowBoost = world.state.glowBoost ? 0 : 1;
         if (code === "CHAI") goTo(document.getElementById("contact"));
         H.toast(`Cheat activated: ${code}`);
+        track("Cheat code", { code });
       };
       const onKey = (e) => {
         if (e.key === "Tab") lenis.reset(); // let the browser bring what is focused into view
@@ -258,7 +273,12 @@ export default function Ride() {
         if (!sound.on) { await sound.toggle(true); H.setSound(true); }
         sound.horn(); world.state.honk = 1;
       });
-      H.onSound(async () => { await audio(); H.setSound(await sound.toggle()); });
+      H.onSound(async () => {
+        await audio();
+        const on = await sound.toggle();
+        H.setSound(on);
+        if (on) track("Sound on");
+      });
       H.onLogo(() => cheat("DIWALI"));
       detach = () => {
         ro.disconnect();
@@ -268,16 +288,16 @@ export default function Ride() {
       console.log("%cHORN OK PLEASE", "font:800 20px sans-serif;background:#e6f75f;color:#12180f;padding:6px 12px", `\nCheats work here. Try typing ${CHEATS.slice(0, 3).join(", ")}.`);
     }
 
-    const tier = pickTier();
-    H.onPlay(() => { lostAt = -Infinity; start("medium").catch(fail); });
-    if (!tier) still();
+    const { tier, why } = pickTier();
+    H.onPlay(() => { lostAt = -Infinity; start("medium", "Play button").catch(fail); });
+    if (!tier) still(why);
     else {
       // Let the page paint first; the world is an enhancement.
-      const go = () => gone || start(tier).catch(fail);
+      const go = () => gone || start(tier, "automatic").catch(fail);
       "requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 600 }) : setTimeout(go, 120);
     }
     return () => {
-      gone = true; stop(); document.removeEventListener("visibilitychange", onHidden); sound?.ctx.close();
+      gone = true; stop(); passing.disconnect(); uncount(); document.removeEventListener("visibilitychange", onHidden); sound?.ctx.close();
     };
   }, []);
 

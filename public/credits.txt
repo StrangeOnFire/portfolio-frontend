@@ -18,3 +18,5 @@ All were simplified and recoloured for this site.
 Skies, surfaces, the cliff and the plastic chair are from Poly Haven (CC0): https://polyhaven.com
 Built with three.js (MIT), Lenis (MIT) and Next.js (MIT).
 Typefaces Montserrat, Tilt Neon and Yatra One are used under the SIL Open Font License.
+
+Visits are counted with Umami (https://umami.is), which sets no cookies and keeps no personal data.

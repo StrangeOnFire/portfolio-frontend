@@ -13,4 +13,5 @@ Read [SPEC.md](SPEC.md) before changing how the site looks, and log choices in [
 - **All copy is HTML** in `src/components/Journey.js`.
 - **Look before you claim.** After a visual change: `npm run build && npx next start -p 4173`, then `node tools/capture.mjs http://localhost:4173 --steps 12 --load-wait 9000 --max-mb 15 --max-frame-ms 20 --max-errors 0`, and open the pictures. Never report motion or sound as good: only a person can judge them.
 - If a view that appears in `public/world/stills/` changes, retake them with `node tools/stills.mjs http://localhost:4173`.
+- **Analytics** (Umami, live site only): count things with `track()` from `src/components/track.js`, or mark a link or button with `data-track="Name"`. Never `data-umami-event`: it breaks same-tab links.
 - New imported asset? Add it to [LICENSES.md](LICENSES.md) and `public/credits.txt`.

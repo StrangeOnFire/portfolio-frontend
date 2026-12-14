@@ -89,19 +89,19 @@ export default function Hud({ ref, resume }) {
         </a>
         <span className="clock" ref={clock}>India</span>
         <nav aria-label="Stops">
-          <a href="#skills">Skills</a>
-          <a href="#projects">Projects</a>
-          <a href="#contact">Contact</a>
-          <a href={resume} target="_blank" rel="noopener">Resume</a>
+          <a href="#skills" data-track="Menu" data-track-to="Skills">Skills</a>
+          <a href="#projects" data-track="Menu" data-track-to="Projects">Projects</a>
+          <a href="#contact" data-track="Menu" data-track-to="Contact">Contact</a>
+          <a href={resume} target="_blank" rel="noopener" data-track="Resume" data-track-from="menu">Resume</a>
         </nav>
       </header>
 
       <div className="horn">
-        <button type="button" className="btn btn-horn" onClick={() => on.current.horn?.()}>Horn OK Please</button>
+        <button type="button" className="btn btn-horn" data-track="Horn" onClick={() => on.current.horn?.()}>Horn OK Please</button>
         <small className="when-ride">turns the sound on</small>
         <small className="when-load" role="status"><i><b ref={bar} /></i> starting the engine <span ref={pct}>0%</span></small>
       </div>
-      <button type="button" className="btn play" onClick={() => on.current.play?.()}>Play the 3D ride</button>
+      <button type="button" className="btn play" data-track="Play 3D ride" onClick={() => on.current.play?.()}>Play the 3D ride</button>
       <p className="scroll-hint" aria-hidden="true"><b>Keep scrolling</b><b>Scroll</b> <span>↓</span></p>
 
       <div className="map" aria-hidden="true">

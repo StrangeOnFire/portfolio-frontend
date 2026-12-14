@@ -95,7 +95,7 @@ export default function Journey() {
             <p className="plate">Stop {i + 1} of {projects.length}</p>
             <h2>{p.heading}</h2>
             <p>{p.subHeading}</p>
-            <a className="btn" href={p.link} target="_blank" rel="noopener">
+            <a className="btn" href={p.link} target="_blank" rel="noopener" data-track="Project link" data-track-project={p.heading}>
               {host(p.link)} <span aria-hidden="true">↗</span>
             </a>
           </article>
@@ -112,8 +112,8 @@ export default function Journey() {
           </h2>
           <p className="direct">
             or contact me at{" "}
-            <a href="mailto:info.ayushkumar@gmail.com">info.ayushkumar@gmail.com</a>
-            <a href="tel:+917250595223">+91 7250595223</a>
+            <a href="mailto:info.ayushkumar@gmail.com" data-track="Email link">info.ayushkumar@gmail.com</a>
+            <a href="tel:+917250595223" data-track="Phone link">+91 7250595223</a>
           </p>
           <ContactForm />
         </div>
@@ -125,9 +125,9 @@ export default function Journey() {
             <span>With love</span> <span>from India</span>
           </p>
           <nav aria-label="Find me elsewhere">
-            <a href={links.github} target="_blank" rel="noopener">GitHub</a>
-            <a href={links.linkedin} target="_blank" rel="noopener">LinkedIn</a>
-            <a href={links.resume} target="_blank" rel="noopener">Resume</a>
+            <a href={links.github} target="_blank" rel="noopener" data-track="GitHub">GitHub</a>
+            <a href={links.linkedin} target="_blank" rel="noopener" data-track="LinkedIn">LinkedIn</a>
+            <a href={links.resume} target="_blank" rel="noopener" data-track="Resume" data-track-from="footer">Resume</a>
           </nav>
           <p className="copyright">
             © {new Date().getFullYear()} Ayush Kumar · <a href="/credits.txt">Credits</a>
