@@ -81,7 +81,8 @@ export default function Hud({ ref, resume }) {
   };
 
   return (
-    <div className="hud" ref={el} data-mode="boot">
+    // data-nosnippet: the meter, menu and loading text are not what a search result should quote.
+    <div className="hud" ref={el} data-mode="boot" data-nosnippet="">
       <header className="top">
         <a href="#content" className="logo" aria-label="Ayush Kumar, back to the start" onClick={tapLogo}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

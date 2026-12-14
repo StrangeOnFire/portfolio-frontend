@@ -2,6 +2,7 @@
 // (no WebGL, reduced motion, no JavaScript) the same sections sit on still pictures of it.
 import { links, projects, skills } from "../data/content";
 import ContactForm from "./ContactForm";
+import { contact } from "../data/site.mjs";
 
 const allSkills = [...skills.skillsetOne, ...skills.skillsetTwo, ...skills.skillsetThree];
 
@@ -112,8 +113,8 @@ export default function Journey() {
           </h2>
           <p className="direct">
             or contact me at{" "}
-            <a href="mailto:info.ayushkumar@gmail.com" data-track="Email link">info.ayushkumar@gmail.com</a>
-            <a href="tel:+917250595223" data-track="Phone link">+91 7250595223</a>
+            <a href={`mailto:${contact.email}`} data-track="Email link">{contact.email}</a>
+            <a href={`tel:${contact.phone}`} data-track="Phone link">{contact.phoneShown}</a>
           </p>
           <ContactForm />
         </div>
@@ -125,8 +126,9 @@ export default function Journey() {
             <span>With love</span> <span>from India</span>
           </p>
           <nav aria-label="Find me elsewhere">
-            <a href={links.github} target="_blank" rel="noopener" data-track="GitHub">GitHub</a>
-            <a href={links.linkedin} target="_blank" rel="noopener" data-track="LinkedIn">LinkedIn</a>
+            {/* rel="me": these profiles are the same person as this page */}
+            <a href={links.github} target="_blank" rel="me noopener" data-track="GitHub">GitHub</a>
+            <a href={links.linkedin} target="_blank" rel="me noopener" data-track="LinkedIn">LinkedIn</a>
             <a href={links.resume} target="_blank" rel="noopener" data-track="Resume" data-track-from="footer">Resume</a>
           </nav>
           <p className="copyright">

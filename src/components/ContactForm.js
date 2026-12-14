@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { track } from "./track";
+import { contact } from "../data/site.mjs";
 
-const EMAIL = "info.ayushkumar@gmail.com";
+const EMAIL = contact.email;
 
 export default function ContactForm() {
   const [state, setState] = useState("idle"); // idle | sending | sent

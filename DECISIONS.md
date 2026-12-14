@@ -29,3 +29,13 @@ Newest last. Rejections are here so nobody reopens them by accident.
 - **What is counted**: how far down people get (`Reached 1 Statement` … `Reached 9 Finale`, once each), whether they got the 3D ride (quality, how long it took to start) or the stills (and why), graphics resets, clicks marked with `data-track`, cheat codes, sound on, and whether the contact form sent. Uncaught errors go to Umami's error list.
 - **Not `data-umami-event`**: on a same-tab link Umami stops the click and navigates by itself, which breaks the ride's own links. `src/components/track.js` counts `data-track` clicks instead.
 - **`data-exclude-hash`**: the menu changes only the `#`, which must not count as a new page.
+
+## Search engines and AI assistants (15 December 2026)
+
+- **One address**: `https://injeeniyar.com` (`src/data/site.mjs`). Production builds send every `*.vercel.app` host there with a 308 (`next.config.mjs`); the canonical link is set on the home page only, so the 404 page does not claim it.
+- **robots.txt admits everyone, AI crawlers included**, except `/api/`. Being found and quoted is the point of a portfolio.
+- **Structured data** (`src/data/seo.js`): a ProfilePage whose main entity is a Person, with `sameAs` GitHub and LinkedIn, plus the three projects. Projects use `contributor`, not `creator`, until the owner says what his role was.
+- **`/llms.txt`** is kept because it costs nothing, but no major engine is confirmed to read it; Google says AI features need no special files. It is not counted as an AI-visibility measure.
+- **No FAQ markup**: Google limits FAQ rich results to government and health sites.
+- **Dates are set by hand** (`site.updated`), so the sitemap and structured data change when the words do, not on every deploy.
+- **`data-nosnippet` on the HUD**: the meter and menu text come before the h1 in the HTML.

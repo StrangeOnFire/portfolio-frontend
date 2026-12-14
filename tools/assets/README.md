@@ -11,4 +11,5 @@ P=/path/to/portfolio-frontend
 node $P/tools/assets/skies.mjs    <folder of Poly Haven .hdr files>  $P/public/world/sky
 node $P/tools/assets/textures.mjs <folder of Poly Haven 1K jpg sets> $P/public/world/tex
 node $P/tools/assets/models.mjs   <folder of .glb files> <folder of Poly Haven gltf sets> $P/public/world/models
+SHARP_FROM=$PWD/x.js node $P/tools/assets/icons.mjs   # browser, iPhone and app icons from public/logo.png
 ```

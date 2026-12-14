@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Montserrat, Tilt_Neon, Yatra_One } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "../css/site.css";
+import { site } from "../data/site.mjs";
 
 const display = localFont({
   src: "../assets/oldschool-grotesk-extrabold.woff2",
@@ -16,23 +17,23 @@ const body = Montserrat({ subsets: ["latin"], variable: "--font-body", display: 
 const neon = Tilt_Neon({ subsets: ["latin"], variable: "--font-neon", display: "swap", preload: false });
 const hindi = Yatra_One({ subsets: ["devanagari", "latin"], weight: "400", variable: "--font-hindi", display: "swap", preload: false });
 
-const title = "Ayush Kumar | AI Engineer";
-const description =
-  "Ayush Kumar, AI engineer building agentic systems, LLM and RAG applications, and the full-stack products they run in.";
-
-// Vercel fills this in at build time; links in shared previews need a full address.
-const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const { title, description } = site;
 // Visits are counted with Umami (no cookies), on the live site only: never on previews or a local build.
 // What is counted is in src/components/track.js; the numbers are at cloud.umami.is.
 const counting = process.env.VERCEL_ENV === "production";
 
+// Icons, the preview picture and its description are files next to this one (icon.png, apple-icon.png,
+// favicon.ico, opengraph-image.jpg and .alt.txt). The structured data is in src/data/seo.js.
 export const metadata = {
-  ...(site && { metadataBase: new URL(`https://${site}`) }),
+  metadataBase: new URL(site.url), // every address below is made absolute against this one
   title,
   description,
-  openGraph: { title, description, type: "website" },
+  applicationName: site.name,
+  authors: [{ name: site.name, url: site.url }],
+  creator: site.name,
+  openGraph: { type: "profile", firstName: "Ayush", lastName: "Kumar", url: "/", siteName: site.name, locale: "en_IN", title, description },
   twitter: { card: "summary_large_image", title, description },
-  icons: { icon: "/logo.png", apple: "/logo.png" },
+  robots: { googleBot: { "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   manifest: "/manifest.json",
 };
 
