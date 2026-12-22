@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { patch, U } from './air.js';
 import { bake } from './roadside.js';
+import { tint } from './build.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { at, yaw, bend } from './route.js';
 
 const sign = (text, w, h, o = {}) => {
@@ -49,6 +51,18 @@ export function createVehicle(gltf, quality) {
   const roofFront = mk(lamp, 0.34, 0.115, 1.2); roofFront.position.set(0, 1.868, -0.712); roofFront.rotation.y = Math.PI;
   const plate = mk(sign('AK 07 AI 26', 320, 112, { bg: '#f2c500', size: 52, border: 5 }), 0.4, 0.14); plate.position.set(0, 1.235, -0.972); plate.rotation.set(0.28, Math.PI, 0);
 
+  // Nimbu-mirchi: a lemon, seven green chillies and another lemon on a thread, hung at the back to keep bad luck away.
+  // And a string of marigolds across the front of the roof.
+  const charm = new THREE.Group(); charm.position.set(0.34, 1.74, 1.71); rig.add(charm);
+  const deco = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), { pre: '#define NO_SCAN\n', fPars: 'uniform float uNight;', emit: 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*.18;' });
+  { const g = []; const lemon = (y) => { const e = new THREE.SphereGeometry(0.034, 10, 8); e.scale(1, 1.25, 1); e.translate(0, y, 0); return tint(e, '#e8d12a'); };
+    g.push(tint(new THREE.CylinderGeometry(0.0025, 0.0025, 0.3, 4).translate(0, -0.15, 0), '#e8e2cf'), lemon(-0.05));
+    for (let i = 0; i < 7; i++) { const c = new THREE.ConeGeometry(0.009, 0.085, 6); c.rotateZ(Math.PI); c.rotateY(i * 0.9); c.rotateX(0.18 * Math.sin(i * 2.1)); c.translate(Math.sin(i * 2.4) * 0.012, -0.1 - i * 0.022, Math.cos(i * 2.4) * 0.012); g.push(tint(c, i % 3 ? '#2f7a1e' : '#3e8f26')); }
+    g.push(lemon(-0.29));
+    const m = new THREE.Mesh(mergeGeometries(g), deco); m.layers.set(1); m.castShadow = true; charm.add(m); }
+  { const g = []; for (let i = 0; i <= 26; i++) { const k = i / 26, b = new THREE.IcosahedronGeometry(0.026, 1); b.translate(-0.56 + k * 1.12, 1.79 - Math.sin(k * Math.PI) * 0.09, -0.98); g.push(tint(b, i % 4 === 1 ? '#f2c80f' : '#f07a10')); }
+    const m = new THREE.Mesh(mergeGeometries(g), deco); m.layers.set(1); rig.add(m); }
+
   // Soft contact shadow, so it always sits on the road.
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ vec2 q=abs(v)*vec2(1.,1.); float d=length(max(q-vec2(.42,.55),0.)); float a=smoothstep(.45,.0,d)*.82; gl_FragColor=vec4(0.,0.,0.,a); }' }));
   blob.position.y = 0.012; blob.layers.set(1); blob.renderOrder = 1; group.add(blob);
@@ -61,9 +75,9 @@ export function createVehicle(gltf, quality) {
   const beam = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uBeam }, vertexShader: 'varying vec3 vN,vP; varying float vZ; void main(){ vZ=-position.z; vec4 m=modelViewMatrix*vec4(position,1.); vP=m.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*m; }', fragmentShader: 'varying vec3 vN,vP; varying float vZ; uniform float uBeam; void main(){ float e=abs(dot(normalize(vN),normalize(vP))); float z=clamp(vZ/13.,0.,1.); gl_FragColor=vec4(vec3(1.,.86,.62)*pow(clamp(e,0.,1.),1.6)*pow(clamp(1.-z,0.,1.),2.2)*uBeam,1.); }' }));
   beam.position.set(0, 0.98, -1.42); beam.rotation.x = -0.06; beam.layers.set(1); rig.add(beam);
 
-  const pos = new THREE.Vector3();
+  const pos = new THREE.Vector3(); let lastV = 0, swing = 0;
   return {
-    group, rig, spot, V, pos, body,
+    group, rig, spot, V, pos, body, charm,
     /** Put it at s on the road, d metres right of the centre line. `speed` is in m/s, for lean and shake. */
     update(s, d, speed, night, dark, t, held = null) {
       at(s, d, 0, pos); group.position.copy(pos);
@@ -74,6 +88,9 @@ export function createVehicle(gltf, quality) {
       rig.rotation.x = Math.sin(s * 0.61) * 0.004 * Math.min(1, sp / 6); rig.position.y = Math.sin(t * 47) * 0.0014 + Math.abs(Math.sin(s * 1.15)) * 0.008 * Math.min(1, sp / 6);
       const lamp_ = Math.max(night, dark);
       V.uHead.value = 1.2 + lamp_ * 16; V.uTail.value = 2.2 + lamp_ * 7; V.uSign.value = 0.6 + lamp_ * 3;
+      // The charm swings: back when it speeds up, forward when it brakes, side to side in the turns.
+      const acc = (speed - lastV) * 60; lastV = speed; swing = swing * 0.9 + THREE.MathUtils.clamp(acc, -6, 6) * 0.004;
+      charm.rotation.x = swing + Math.sin(t * 3.1) * 0.05; charm.rotation.z = -k * sp * 0.4 + Math.sin(t * 2.3) * 0.06;
       rig.updateWorldMatrix(true, false); spot.position.copy(lampAt).applyMatrix4(rig.matrixWorld); spot.target.position.copy(lampTo).applyMatrix4(rig.matrixWorld); spot.target.updateMatrixWorld();
       spot.intensity = lamp_ * 150; uBeam.value = lamp_ * 0.05;
       for (const p of [roofBack, roofFront]) p.material.emissive.setScalar(0.5 + lamp_ * 2.4);
