@@ -9,6 +9,11 @@ Every imported asset on the site. The public version of this is [public/credits.
 | Cars | `car.glb` | "Hindustan Ambassador" by rSquare, [Sketchfab](https://sketchfab.com/3d-models/a84ef7126b2b43adb7b4b28a4d42e5fb) | CC BY 4.0, simplified | 2026-12-11 |
 | Cow | `zebu.glb` | "Boi Zebu/ bull Zebu" by plinioranhel, [Sketchfab](https://sketchfab.com/3d-models/edcd0d2bd8ba4294b49cb9092c21a30e) | CC BY 4.0, base removed, simplified | 2026-12-11 |
 | Boats | `boat.glb` | "Fishing boat" by aurelien.d, [Sketchfab](https://sketchfab.com/3d-models/2f894eb760ca49eca14c38c2d49058a1) | CC BY 4.0, simplified | 2026-12-11 |
+| Scooters | `scooter.glb` | "Old Scooter" by ribitis, [Sketchfab](https://sketchfab.com/3d-models/old-scooter-5e9b5072b2224ba982366490ad5f31d9) | CC BY 4.0, ground plane removed, textures reduced | 2026-12-22 |
+| Ice-cream carts | `thela.glb` | "Ice Cream Thela" by Adarshsahu, [Sketchfab](https://sketchfab.com/3d-models/ice-cream-thela-5cfff6fc5ef6408f8e165ee66906d853) | CC BY 4.0, textures reduced | 2026-12-22 |
+| Shrines | `shrine.glb` | "Shrine (Temple) Low Poly Photogrammetry" by nepalvr360, [Sketchfab](https://sketchfab.com/3d-models/shrine-temple-low-poly-photogrammetry-1f5bf7002a1341d4aa7d417f54178b8d) | CC BY 4.0, converted to metal-rough, textures reduced | 2026-12-22 |
+| Street dogs | `people/dog.glb` | "Dingo Walk Final" by betherevt, [Sketchfab](https://sketchfab.com/3d-models/dingo-walk-final-c84f409d36be4523a1fbf06a2f35c960) | CC BY 4.0, cut into lie and walk clips, simplified | 2026-12-22 |
+| People | `people/*.glb` (not dog) | Microsoft Rocketbox: Female_Adult_06, Male_Adult_15, Business_Female_01, Male_Adult_17, Wood_Male_01, [GitHub](https://github.com/microsoft/Microsoft-Rocketbox) | MIT, notice in `people/LICENSE-Rocketbox.txt` and the credits page | 2026-12-22 |
 | Cliff, chair | `cliff.glb`, `chair.glb` | `mountainside`, `plastic_monobloc_chair_01`, Poly Haven | CC0 | 2026-12-11 |
 | Skies | `public/world/sky/` | `belfast_sunset_puresky`, `qwantani_dusk_2_puresky`, `qwantani_moonrise_puresky`, Poly Haven | CC0 | 2026-12-11 |
 | Surfaces | `public/world/tex/` | `asphalt_02`, `concrete_pavers_02`, `concrete_wall_008`, `worn_plaster_wall`, `rock_face_03`, Poly Haven | CC0 | 2026-12-11 |

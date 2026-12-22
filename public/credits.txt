@@ -14,6 +14,31 @@ All were simplified and recoloured for this site.
       https://sketchfab.com/3d-models/edcd0d2bd8ba4294b49cb9092c21a30e
   "Fishing boat" by aurelien.d
       https://sketchfab.com/3d-models/2f894eb760ca49eca14c38c2d49058a1
+  "Old Scooter" by Nadia Ribitis (ribitis)
+      https://sketchfab.com/3d-models/old-scooter-5e9b5072b2224ba982366490ad5f31d9
+  "Ice Cream Thela" by Adarsh Sahu (Adarshsahu)
+      https://sketchfab.com/3d-models/ice-cream-thela-5cfff6fc5ef6408f8e165ee66906d853
+  "Shrine (Temple) Low Poly Photogrammetry" by Semantic Creation (nepalvr360)
+      https://sketchfab.com/3d-models/shrine-temple-low-poly-photogrammetry-1f5bf7002a1341d4aa7d417f54178b8d
+  "Dingo Walk Final" by BeThere (betherevt)
+      https://sketchfab.com/3d-models/dingo-walk-final-c84f409d36be4523a1fbf06a2f35c960
+
+The people are from the Microsoft Rocketbox avatar library (Female_Adult_06, Male_Adult_15,
+Business_Female_01, Male_Adult_17, Wood_Male_01), https://github.com/microsoft/Microsoft-Rocketbox,
+simplified, with their walk and idle animations. Used under the MIT License:
+
+  Copyright (c) 2020 Microsoft
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+  associated documentation files (the "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+  following conditions: The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+  LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+  EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+  IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+  THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Skies, surfaces, the cliff and the plastic chair are from Poly Haven (CC0): https://polyhaven.com
 Built with three.js (MIT), Lenis (MIT) and Next.js (MIT).
