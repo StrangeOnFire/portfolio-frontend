@@ -140,9 +140,9 @@ export default function Ride() {
       let b = place(window.scrollY), t0 = performance.now(), last = t0, speed = 0;
       let cutTo = null, then = null, cut = 0; // a jump down the road (where to), or a change of scene (what to do in the dark); how dark it is
       // Taking the wheel: keys held, touch pedals held, kilometres driven.
-      const keys = new Set(), pad = {}; let km = 0;
+      const keys = new Set(), pad = {}; let km = 0, push = 0; // push: scrolling while driving still moves the rickshaw, down for forward, up for back
       const held = (...k) => k.some((c) => keys.has(c));
-      const input = () => ({ throttle: (held("ArrowUp", "KeyW") || pad.up ? 1 : 0) - (held("ArrowDown", "KeyS") || pad.down ? 1 : 0), steer: (held("ArrowRight", "KeyD") || pad.right ? 1 : 0) - (held("ArrowLeft", "KeyA") || pad.left ? 1 : 0), brake: held("Space") });
+      const input = () => ({ throttle: clamp((held("ArrowUp", "KeyW") || pad.up ? 1 : 0) - (held("ArrowDown", "KeyS") || pad.down ? 1 : 0) + push / 120, -1, 1), steer: (held("ArrowRight", "KeyD") || pad.right ? 1 : 0) - (held("ArrowLeft", "KeyA") || pad.left ? 1 : 0), brake: held("Space") });
       let smooth = 16.7, room = 0, wait = 2, dropped = 0;
       const v = world.cow.position.clone(), top = world.cow.position.clone(), screen = v.clone();
 
@@ -179,6 +179,7 @@ export default function Ride() {
         } else if (cut) cut = Math.max(0, cut - dt / 0.55);
         const driving = world.driving, t = (now - t0) / 1000;
         if (driving && !jumped) {
+          push *= Math.exp(-3.2 * dt);
           const hit = world.drive.step(dt, input(), world.traffic.ours(t));
           km += Math.abs(world.drive.car.v) * dt / 1000;
           if (hit > 2) sound?.bump(Math.min(1, hit / 10));
@@ -252,11 +253,37 @@ export default function Ride() {
         const section = to.closest("[data-beat]") ?? to;
         section.tabIndex = -1; section.focus({ preventScroll: true });
       };
+      // ---- a postcard of whatever is on screen, framed, to keep or send
+      let city = null;
+      fetch("/api/where").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.city && alive) { city = j.city; world.greet(j.city); } }).catch(() => {});
+      const postcard = async (from) => {
+        const g = world.renderer.domElement;
+        world.draw(b, (performance.now() - t0) / 1000, 0); // drawn now and copied at once, before the browser clears it
+        const W = g.width, Hh = g.height, m = Math.min(W, Hh), pad = Math.round(m * 0.035), foot = Math.round(m * 0.15);
+        const c = document.createElement("canvas"); c.width = W + pad * 2; c.height = Hh + pad * 2 + foot;
+        const x = c.getContext("2d"); x.fillStyle = "#f6f2e7"; x.fillRect(0, 0, c.width, c.height); x.drawImage(g, pad, pad);
+        const y0 = Hh + pad * 2, k = foot / 100;
+        x.fillStyle = "#12281c"; x.textBaseline = "alphabetic";
+        x.font = `800 ${Math.round(34 * k)}px ${fonts.display}`; x.fillText("WITH LOVE FROM INDIA", pad, y0 + 42 * k);
+        x.font = `600 ${Math.round(17 * k)}px ${fonts.body}`; x.fillStyle = "#3b4a40"; x.fillText("A ride through Ayush Kumar’s portfolio, in an auto with no driver", pad, y0 + 72 * k);
+        x.textAlign = "right"; x.fillStyle = "#12281c"; x.font = `800 ${Math.round(26 * k)}px ${fonts.display}`; x.fillText("injeeniyar.com", W + pad, y0 + 40 * k);
+        const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
+        x.font = `600 ${Math.round(16 * k)}px ${fonts.body}`; x.fillStyle = "#3b4a40"; x.fillText(city ? `Sent to ${city} · ${when}` : when, W + pad, y0 + 70 * k);
+        const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+        if (!blob) return;
+        const file = new File([blob], "postcard-from-india.jpg", { type: "image/jpeg" });
+        track("Postcard", { from });
+        // Phones get the share sheet (straight to WhatsApp or Instagram); computers get a file.
+        if (!fine && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: "With love from India", url: location.origin }); return; } catch (e) { if (e?.name === "AbortError") return; } }
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        H.toast("Postcard saved");
+      };
+
       // ---- the wheel
       const takeWheel = (from) => {
         if (world.driving || then || cutTo !== null) return;
         document.activeElement?.blur?.(); // or Space would press whatever button was last clicked
-        root.dataset.cut = ""; then = () => { world.takeWheel(b); km = 0; keys.clear(); root.dataset.mode = "drive"; H.setMode("drive"); lenis.stop(); };
+        root.dataset.cut = ""; then = () => { world.takeWheel(b); km = 0; push = 0; keys.clear(); root.dataset.mode = "drive"; H.setMode("drive"); lenis.stop(); };
         track("Took the wheel", { from });
       };
       const giveBack = () => {
@@ -266,8 +293,14 @@ export default function Ride() {
       };
       const DRIVE_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space"];
       const onKeyUp = (e) => keys.delete(e.code);
+      // Scrolling stays the way to move: while driving, the wheel and a swipe drive it along the road.
+      const onWheel = (e) => { if (!world.driving) return; e.preventDefault(); push = clamp(push + e.deltaY * (e.deltaMode === 1 ? 16 : 1), -240, 240); };
+      let touchY = null;
+      const onTouchStart = (e) => { touchY = world.driving && !e.target.closest?.(".pad, button") ? e.touches[0].clientY : null; };
+      const onTouchMove = (e) => { if (touchY === null || !world.driving) return; const y = e.touches[0].clientY; push = clamp(push + (touchY - y) * 2.2, -240, 240); touchY = y; e.preventDefault(); };
       const onBlur = () => { keys.clear(); for (const k in pad) pad[k] = false; };
       const onClick = (e) => {
+        if (e.target.closest?.("[data-postcard]")) { e.preventDefault(); postcard(e.target.closest("[data-postcard]").dataset.postcard); return; }
         if (e.target.closest?.("[data-drive]")) { e.preventDefault(); takeWheel(e.target.closest("[data-drive]").dataset.drive || "page"); return; }
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         const link = e.target.closest?.('a[href^="#"]'), to = link && document.getElementById(link.hash.slice(1));
@@ -290,6 +323,7 @@ export default function Ride() {
           if (e.metaKey || e.ctrlKey || e.altKey) return;
           if (DRIVE_KEYS.includes(e.code)) { e.preventDefault(); keys.add(e.code); }
           else if (e.code === "KeyH" && !e.repeat) honk();
+          else if (e.code === "KeyP" && !e.repeat) postcard("drive");
           else if (e.key === "Escape") giveBack();
           return;
         }
@@ -304,6 +338,9 @@ export default function Ride() {
       if (fine) window.addEventListener("pointermove", onPointer, { passive: true });
       window.addEventListener("keydown", onKey);
       window.addEventListener("keyup", onKeyUp);
+      window.addEventListener("wheel", onWheel, { passive: false });
+      window.addEventListener("touchstart", onTouchStart, { passive: true });
+      window.addEventListener("touchmove", onTouchMove, { passive: false });
       window.addEventListener("blur", onBlur);
       document.addEventListener("click", onClick);
       world.resize(window.innerWidth, fine ? window.innerHeight : screenHeight());
@@ -328,6 +365,7 @@ export default function Ride() {
         ro.disconnect();
         window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", onPointer); window.removeEventListener("keydown", onKey);
         window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", onBlur);
+        window.removeEventListener("wheel", onWheel); window.removeEventListener("touchstart", onTouchStart); window.removeEventListener("touchmove", onTouchMove);
         document.removeEventListener("click", onClick); delete root.dataset.cut;
       };
       console.log("%cHORN OK PLEASE", "font:800 20px sans-serif;background:#e6f75f;color:#12180f;padding:6px 12px", `\nCheats work here. Try typing ${CHEATS.slice(0, 3).join(", ")}.`);

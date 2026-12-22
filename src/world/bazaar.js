@@ -1,7 +1,7 @@
 // The night market: eighteen stalls, one for each skill, and the street of old buildings behind them.
 import * as THREE from 'three';
 import { patch, U } from './air.js';
-import { L, S, at, frame } from './route.js';
+import { L, S, at, frame, ROAD_Y } from './route.js';
 import { box, cyl, join, stand, inside_, instanced, canvas, tint } from './build.js';
 import { rng } from './scatter.js';
 import { NOISE, AIR_PARS } from './glsl.js';
@@ -202,5 +202,29 @@ export function createBazaar(tex, skills, fonts, quality) {
   const bulbMat = new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: 'varying vec3 vC; varying float vP; void main(){ vC=instanceColor; vP=instanceMatrix[3].x+instanceMatrix[3].z; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 vC; varying float vP; uniform float uNight,uTime; uniform vec4 uScan; void main(){ float tw=.75+.25*sin(uTime*3.+vP*3.); gl_FragColor=vec4(vC*(.1+uNight*11.*tw)*(1.-uScan.x),1.); }' });
   const bm = add(new THREE.IcosahedronGeometry(0.07, quality.low ? 0 : 1), bulbMat, bulbs, { color: true, receive: false });
 
-  return { group, lights, stalls };
+  // ---------------------------------------------------------------- a flex banner across the road, welcoming whoever comes
+  const bannerCanvas = document.createElement('canvas'); bannerCanvas.width = 2048; bannerCanvas.height = 384;
+  const paint = (who) => {
+    const x = bannerCanvas.getContext('2d'), w = 2048, h = 384;
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffb31a'); g.addColorStop(1, '#ff8a00'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#8f1d24'; x.fillRect(0, 0, w, 26); x.fillRect(0, h - 26, w, 26);
+    for (let i = 0; i < 40; i++) { x.fillStyle = i % 2 ? '#e8c21a' : '#f07d12'; x.beginPath(); x.arc(26 + i * 51.6, 13, 15, 0, 7); x.fill(); x.beginPath(); x.arc(26 + i * 51.6, h - 13, 15, 0, 7); x.fill(); }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#7a0f16';
+    fit(x, 'स्वागत है', 420, 150, fonts.hindi, 400); x.fillText('स्वागत है', 270, h * 0.54);
+    x.fillStyle = '#7a0f16'; x.fillRect(520, 70, 8, h - 140);
+    const line = `WELCOME, ${who}`; fit(x, line, 1400, 150, fonts.display); x.fillText(line, 1290, h * 0.47);
+    x.font = `600 40px ${fonts.body}`; x.fillStyle = '#5a0a10'; x.fillText('from everyone at the night market', 1290, h * 0.8);
+    bannerTex.needsUpdate = true;
+  };
+  const bannerTex = new THREE.CanvasTexture(bannerCanvas); bannerTex.colorSpace = THREE.SRGBColorSpace; bannerTex.anisotropy = 8;
+  paint('TRAVELLER');
+  const bw = 12.4, bh = 2.33, bs = B0 + 10, bg = new THREE.PlaneGeometry(bw, bh, 24, 4);
+  const banner = new THREE.Mesh(bg, patch(new THREE.MeshStandardMaterial({ map: bannerTex, emissiveMap: bannerTex, emissive: '#ffffff', emissiveIntensity: 0.06, roughness: 0.8, side: THREE.DoubleSide }), {
+    vertex: '{ float k=(position.x+6.2)/12.4; transformed.z+=sin(uTime*1.6+position.x*.5)*.12*sin(3.1416*k)+sin(uTime*2.3+position.y*2.)*.03; transformed.y-=.25*sin(3.1416*k); }',
+    fPars: 'uniform float uNight;', emit: 'totalEmissiveRadiance*=.3+uNight*2.2;',
+  }));
+  banner.matrixAutoUpdate = false; banner.matrix.copy(stand(bs, -6.3, 6.6, -1, -Math.PI / 2)); banner.frustumCulled = false; group.add(banner);
+  { const a = new THREE.Vector3(), b = new THREE.Vector3(), e = new THREE.Vector3(); for (const [y, side] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) { e.set(side * bw / 2, y * bh / 2 - (y < 0 ? 0.25 : 0), 0).applyMatrix4(banner.matrix); a.copy(e); at(bs, side < 0 ? -13.8 : 0, e.y - ROAD_Y + (y > 0 ? 0.6 : 0.2), b); hang(a, b, 0.25, 0); } wg.attributes.position.needsUpdate = true; }
+
+  return { group, lights, stalls, greet(city) { const c = String(city ?? '').normalize('NFC').replace(/[^\p{L}\p{M} .'-]/gu, '').trim().toUpperCase().slice(0, 22); paint(c || 'TRAVELLER'); } };
 }

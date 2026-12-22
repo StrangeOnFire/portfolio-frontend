@@ -136,8 +136,13 @@ export default function Hud({ ref, resume }) {
 
       {/* Driving: how to, and for touch screens, pedals and a wheel */}
       <div className="driving">
-        <button type="button" className="btn stop-drive" onClick={() => on.current.stop?.()}>Back to the ride</button>
-        <p className="drive-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive · <kbd>H</kbd> horn · <kbd>Esc</kbd> back to the ride</p>
+        <div className="drive-top">
+          <button type="button" className="btn snap" data-postcard="drive" aria-label="Save a postcard of this view">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.6" /></svg>
+          </button>
+          <button type="button" className="btn stop-drive" onClick={() => on.current.stop?.()}>Back to the ride</button>
+        </div>
+        <p className="drive-help">Scroll or <kbd>W</kbd><kbd>S</kbd> to go · <kbd>A</kbd><kbd>D</kbd> or arrows to steer · <kbd>H</kbd> horn · <kbd>P</kbd> postcard · <kbd>Esc</kbd> back</p>
         <div className="pad" aria-hidden="true">
           {[["left", "◀"], ["right", "▶"], ["horn", "HORN"], ["down", "▼"], ["up", "▲"]].map(([k, t]) => (
             <button key={k} type="button" tabIndex={-1} className={`pad-${k}`}

@@ -209,7 +209,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     info() { const { render, memory } = renderer.info; return { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, dpr, tier: quality.name, backend: 'webgl2' }; },
     /** Screen position (0..1) of a world point, for labels. */
     project(v, out) { out.copy(v).project(camera); out.x = out.x * 0.5 + 0.5; out.y = 0.5 - out.y * 0.5; return out; },
-    cow: tunnel.cow, stalls: bazaar.stalls, title, traffic, drive,
+    cow: tunnel.cow, stalls: bazaar.stalls, title, traffic, drive, greet: bazaar.greet,
     /** Hand the wheel to the visitor, at the hour it is on the ride now (b), from wherever the rickshaw is. */
     takeWheel(b) { const K = (c) => track[c](Math.min(SECTIONS, b)); const ride = aim(camera, Math.min(8.85, b), aspect, 0, null); drive.begin(ride.s, ride.d, camera); driving = { tod: K('tod') }; },
     giveBack() { driving = null; drive.end(); lastS = null; },

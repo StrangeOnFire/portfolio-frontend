@@ -135,7 +135,8 @@ export default function Journey() {
             <button type="button" className="btn" data-drive="finale" data-track="Take the wheel" data-track-from="finale">
               Now take the wheel <span aria-hidden="true">→</span>
             </button>
-            <span>Drive the heart yourself. Keys or touch.</span>
+            <button type="button" className="btn btn-quiet" data-postcard="finale">Save a postcard</button>
+            <span>Drive the heart yourself: scroll, keys or touch.</span>
           </p>
           <p className="copyright">
             © {new Date().getFullYear()} Ayush Kumar · <a href="/credits.txt">Credits</a>
