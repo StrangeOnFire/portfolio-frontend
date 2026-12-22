@@ -20,6 +20,7 @@ import { createRain, createTraffic, createFireworks, createLights } from './effe
 import { aim, track, SECTIONS } from './rig.js';
 import { createDrive, bAt } from './drive.js';
 import { createCrowd } from './crowd.js';
+import { createProps } from './props.js';
 import { L, ROAD_Y, S, at } from './route.js';
 
 const damp = (x, t, k, dt) => x + (t - x) * (1 - Math.exp(-k * dt));
@@ -49,7 +50,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   for (const n of ['asphalt', 'pavers', 'concrete', 'rockface']) for (const m of ['c', 'n', 'arm']) files[`${n}_${m}`] = `tex/${n}_${m}`;
   for (const m of ['c', 'n']) files[`plaster_${m}`] = `tex/plaster_${m}`;
   const jobs = Object.entries(files).map(([k, f]) => step(tl.loadAsync(`${base}${f}.webp`)).then((t) => { tex[k] = t; }));
-  for (const n of ['tuktuk', 'palm', 'cliff', 'car', 'chair', 'zebu', 'boat']) jobs.push(step(gl.loadAsync(`${base}models/${n}.glb`)).then((g) => { models[n] = g; }));
+  for (const n of ['tuktuk', 'palm', 'cliff', 'car', 'chair', 'zebu', 'boat', 'scooter', 'thela', 'shrine']) jobs.push(step(gl.loadAsync(`${base}models/${n}.glb`)).then((g) => { models[n] = g; }));
   images.forEach((src, i) => jobs.push(step(tl.loadAsync(src)).then((t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = quality.aniso; pics[i] = t; })));
   await Promise.all(jobs);
   if (!wanted()) { renderer.dispose(); return null; }
@@ -69,9 +70,10 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   const stops = createStops(pics, quality, fonts);
   const chai = createChai(tex, models, fonts);
   const title = createTitle(name, fonts); scene.add(title.group);
+  const props = createProps(models, quality);
   const crowd = createCrowd(quality); crowd.group.visible = false; scene.add(crowd.group); let crowdOn = false;
   const rain = createRain(quality.rain), traffic = createTraffic(models, car.body.material, quality), fireworks = createFireworks(quality);
-  scene.add(ocean.mesh, ground.group, palms.group, lamps.group, car.group, scenery.group, tunnel.group, bazaar.group, stops.group, chai.group, rain, traffic.group, fireworks.group);
+  scene.add(ocean.mesh, ground.group, palms.group, lamps.group, car.group, scenery.group, tunnel.group, bazaar.group, stops.group, chai.group, props.group, rain, traffic.group, fireworks.group);
   // Lamps that actually light things: street lamps, tunnel lamps, neon, billboards, the stall.
   const emitters = [...bazaar.lights, ...stops.lights, ...chai.lights];
   for (let s = LAMP_GAP / 2; s < L; s += LAMP_GAP) if (s < S.tunnelIn - 6 || s > S.tunnelOut + 6) emitters.push({ s, p: at(s, -2.6, 8.4, new THREE.Vector3()), c: new THREE.Color('#ffb066'), i: 95, r: 24 });
@@ -90,7 +92,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   }
 
   // What is not needed for the opening shot, where on the ride (b) it matters, and whether it may be shown yet.
-  const parts = { traffic: { group: traffic.group, at: 0.4 }, tunnel: { group: tunnel.group, at: 2.6 }, bazaar: { group: bazaar.group, at: 4 }, rain: { group: rain, at: 4.1 }, stops: { group: stops.group, at: 5 }, chai: { group: chai.group, at: 8 }, fireworks: { group: fireworks.group, at: 9.3 } };
+  const parts = { traffic: { group: traffic.group, at: 0.4 }, tunnel: { group: tunnel.group, at: 2.6 }, bazaar: { group: bazaar.group, at: 4 }, rain: { group: rain, at: 4.1 }, stops: { group: stops.group, at: 5 }, props: { group: props.group, at: 4.2 }, chai: { group: chai.group, at: 8 }, fireworks: { group: fireworks.group, at: 9.3 } };
   for (const k in parts) { parts[k].ready = false; parts[k].group.visible = false; }
   let gone = false;
 
@@ -145,6 +147,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     scenery.kites.set(1 - ss(0.2, 0.34, tod));
     fireworks.set(parts.fireworks.ready ? Math.max(ss(9.3, 9.6, b), state.fireWish, driving && tod > 0.85 ? 1 : 0) : 0, state.px); rain.visible = parts.rain.ready && U.uRain.value > 0.01 && !(s > S.tunnelIn - 4 && s < S.tunnelOut - 4) && high === 0;
     traffic.group.visible = parts.traffic.ready && scan < 0.5; if (traffic.group.visible) traffic.update(t, night);
+    props.group.visible = parts.props.ready && high === 0;
     crowd.group.visible = crowdOn && high === 0 && scan < 0.5; if (crowd.group.visible) crowd.update(t, s);
 
     camera.getWorldDirection(fwd); lights.update(car.pos.x + fwd.x * 8, ROAD_Y + 3, car.pos.z + fwd.z * 8, Math.max(night, 0) * (1 - high), boost);
@@ -182,7 +185,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   draw(0, 0, 0); onProgress(1);
   // People arrive after the opening shot is up: fetched, posed and prepared in the background.
   const PEOPLE = ['male_adult_15', 'female_adult_06', 'wood_male_01', 'business_female_01', 'male_adult_17'].slice(0, quality.name === 'low' ? 3 : 5);
-  crowd.load(gl, PEOPLE.map((n) => `${base}models/people/${n}.glb`), quality.shadow > 0 && !quality.low).then(() => compile(crowd.group)).then(() => { if (!gone) crowdOn = true; }).catch((e) => console.warn('No people today:', e));
+  crowd.load(gl, PEOPLE.map((n) => `${base}models/people/${n}.glb`), quality.shadow > 0 && !quality.low, quality.name === 'low' ? null : `${base}models/people/dog.glb`).then(() => compile(crowd.group)).then(() => { if (!gone) crowdOn = true; }).catch((e) => console.warn('No people today:', e));
 
   // Drawing something for the first time makes the graphics card stop and prepare it. Off screen, on a
   // postage stamp, one object a frame, nobody notices.

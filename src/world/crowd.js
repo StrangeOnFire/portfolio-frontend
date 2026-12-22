@@ -1,4 +1,4 @@
-// People: strolling the sea front at sunset, browsing the night market, waiting at the chai stall.
+// People: strolling the sea front at sunset, browsing the night market, waiting at the chai stall. And the dogs.
 // Each body is one of a few Microsoft Rocketbox avatars (MIT). Their walk and idle animations are played once,
 // when the world loads, and every pose is written into a texture; after that hundreds of people are drawn in a
 // handful of draw calls, each reading its own moment of the walk from that texture.
@@ -11,8 +11,8 @@ import { rng } from './scatter.js';
 const FRAMES = { walk: 20, idle: 24 }; // poses kept from each clip
 const W = 2048; // texture width; a pose of a body may take several rows
 
-/** Play each clip of a skinned glTF and record every pose. */
-function bakeAvatar(gltf) {
+/** Play each clip of a skinned glTF and record every pose. `names` says which clip is the walk and which the idle. */
+function bakeAvatar(gltf, names = { walk: 'walk', idle: 'idle' }) {
   const meshes = []; gltf.scene.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
   gltf.scene.updateMatrixWorld(true);
   // One vertex list for the whole body, keeping each part's material as a group.
@@ -23,7 +23,7 @@ function bakeAvatar(gltf) {
   const v = new THREE.Vector3(), nv = new THREE.Vector3(), si = new THREE.Vector4(), sw = new THREE.Vector4(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), acc = new THREE.Vector3(), tmp = new THREE.Vector3(), B3 = new THREE.Matrix3();
   let row = 0, top = 0;
   for (const [name, F] of Object.entries(FRAMES)) {
-    const clip = gltf.animations.find((c) => c.name === name); if (!clip) continue;
+    const clip = gltf.animations.find((c) => c.name === names[name]); if (!clip) continue;
     mixer.stopAllAction(); const act = mixer.clipAction(clip); act.play();
     clips[name] = { row, frames: F, duration: clip.duration };
     for (let f = 0; f < F; f++, row += rows) {
@@ -87,18 +87,22 @@ export function createCrowd(quality) {
       people.push({ a, b, s0: a + R() * (b - a), d: d0 + R() * (d1 - d0), dir: R() < 0.5 ? 1 : -1, walk, kind: Math.floor(R() * 5), phase: R(), pace: 0.88 + R() * 0.24, turn: (R() - 0.5) * 2.4 });
     }
   }
+  // Street dogs: asleep on the pavement mostly, a few trotting about.
+  for (const [a, b, d0, d1, n, walking] of [[30, S.tunnelIn - 40, -13.6, -10.2, 6, 0.15], [S.bazaarIn, S.bazaarOut, -13.2, -10.2, 6, 0.35], [S.bazaarOut, S.cityOut, -13.2, -10.4, 4, 0.2]])
+    for (let i = 0; i < (quality.name === 'low' ? Math.ceil(n / 2) : n); i++) people.push({ a, b, s0: a + R() * (b - a), d: d0 + R() * (d1 - d0), dir: R() < 0.5 ? 1 : -1, walk: R() < walking, dog: true, phase: R(), pace: 1, turn: R() * 6.28 });
   // Customers at the chai stall, and a couple on the bench.
   for (const [ds, d, turn] of [[-6.6, -10.6, 2.4], [-4.0, -10.3, 3.4], [-2.6, -10.9, 3.9], [-8.2, -11.2, 1.7]]) people.push({ a: 0, b: L, s0: S.chai + ds, d, dir: 1, walk: false, kind: people.length % 5, phase: R(), pace: 1, turn });
 
-  let ready = false; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), U_ = { uTime: { value: 0 } };
+  let ready = false, dogKind = -1, humans = 1; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), U_ = { uTime: { value: 0 } };
   return {
-    group,
+    group, people,
     get ready() { return ready; },
     /** Fetch and bake the bodies. `urls` in a fixed order; a tier may pass fewer. */
-    async load(loader, urls, shadows) {
-      const glbs = await Promise.all(urls.map((u) => loader.loadAsync(u)));
-      for (const gltf of glbs) {
-        const b = bakeAvatar(gltf), meshes = [];
+    async load(loader, urls, shadows, dogUrl) {
+      const glbs = await Promise.all([...urls, ...(dogUrl ? [dogUrl] : [])].map((u) => loader.loadAsync(u)));
+      for (const [gi, gltf] of glbs.entries()) {
+        const dog = dogUrl && gi === glbs.length - 1, b = bakeAvatar(gltf, dog ? { walk: 'walk', idle: 'lie' } : undefined), meshes = [];
+        if (dog) dogKind = kinds.length;
         const aA = new THREE.InstancedBufferAttribute(new Float32Array(many * 4 + 16), 4), aB = new THREE.InstancedBufferAttribute(new Float32Array(many * 4 + 16), 4);
         for (const { g, mat } of b.geos) {
           g.setAttribute('aA', aA); g.setAttribute('aB', aB);
@@ -116,9 +120,9 @@ export function createCrowd(quality) {
           }
           group.add(im); meshes.push(im);
         }
-        kinds.push({ meshes, aA, aB, clips: b.clips });
+        kinds.push({ meshes, aA, aB, clips: b.clips, dog });
       }
-      ready = true; return group;
+      humans = kinds.filter((k) => !k.dog).length; ready = true; return group;
     },
     /** Put the people near `s` (from `back` metres behind to `ahead` in front) in place for time t. */
     update(t, s, back = 60, ahead = 220) {
@@ -126,11 +130,12 @@ export function createCrowd(quality) {
       if (!ready) return;
       const n = kinds.map(() => 0);
       for (const h of people) {
-        const k = kinds[h.kind % kinds.length], c = k.clips[h.walk ? 'walk' : 'idle'] ?? k.clips.walk;
-        let ps = h.s0; if (h.walk) { const len = h.b - h.a; ps = h.a + ((((h.s0 - h.a + h.dir * t * 1.15 * h.pace) % len) + len) % len); }
+        if (h.dog && dogKind < 0) continue;
+        const ki = h.dog ? dogKind : h.kind % humans, k = kinds[ki], c = k.clips[h.walk ? 'walk' : 'idle'] ?? k.clips.walk;
+        let ps = h.s0; if (h.walk) { const len = h.b - h.a; ps = h.a + ((((h.s0 - h.a + h.dir * t * (h.dog ? 1.6 : 1.15) * h.pace) % len) + len) % len); }
         let ds = ps - s; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L;
         if (ds < -back || ds > ahead) continue;
-        const i = n[h.kind % kinds.length]++; if (i >= many) continue;
+        const i = n[ki]++; if (i >= many) continue;
         at(ps, h.d, Math.abs(h.d) > 9.4 ? 0.18 : 0, p); e.set(0, yaw(ps) + (h.walk ? (h.dir > 0 ? Math.PI : 0) : h.turn), 0); q.setFromEuler(e);
         m4.compose(p, q, one.setScalar(0.96 + (h.phase - 0.5) * 0.12)); for (const im of k.meshes) im.setMatrixAt(i, m4);
         k.aA.setXYZW(i, c.row, c.frames, h.phase, h.walk ? h.pace : 1); k.aB.setX(i, c.duration);
