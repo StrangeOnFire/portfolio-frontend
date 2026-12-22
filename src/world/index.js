@@ -19,6 +19,7 @@ import { createTitle } from './title.js';
 import { createRain, createTraffic, createFireworks, createLights } from './effects.js';
 import { aim, track, SECTIONS } from './rig.js';
 import { createDrive, bAt } from './drive.js';
+import { createCrowd } from './crowd.js';
 import { L, ROAD_Y, S, at } from './route.js';
 
 const damp = (x, t, k, dt) => x + (t - x) * (1 - Math.exp(-k * dt));
@@ -68,6 +69,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   const stops = createStops(pics, quality, fonts);
   const chai = createChai(tex, models, fonts);
   const title = createTitle(name, fonts); scene.add(title.group);
+  const crowd = createCrowd(quality); crowd.group.visible = false; scene.add(crowd.group); let crowdOn = false;
   const rain = createRain(quality.rain), traffic = createTraffic(models, car.body.material, quality), fireworks = createFireworks(quality);
   scene.add(ocean.mesh, ground.group, palms.group, lamps.group, car.group, scenery.group, tunnel.group, bazaar.group, stops.group, chai.group, rain, traffic.group, fireworks.group);
   // Lamps that actually light things: street lamps, tunnel lamps, neon, billboards, the stall.
@@ -143,6 +145,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     scenery.kites.set(1 - ss(0.2, 0.34, tod));
     fireworks.set(parts.fireworks.ready ? Math.max(ss(9.3, 9.6, b), state.fireWish, driving && tod > 0.85 ? 1 : 0) : 0, state.px); rain.visible = parts.rain.ready && U.uRain.value > 0.01 && !(s > S.tunnelIn - 4 && s < S.tunnelOut - 4) && high === 0;
     traffic.group.visible = parts.traffic.ready && scan < 0.5; if (traffic.group.visible) traffic.update(t, night);
+    crowd.group.visible = crowdOn && high === 0 && scan < 0.5; if (crowd.group.visible) crowd.update(t, s);
 
     camera.getWorldDirection(fwd); lights.update(car.pos.x + fwd.x * 8, ROAD_Y + 3, car.pos.z + fwd.z * 8, Math.max(night, 0) * (1 - high), boost);
     fill.position.copy(camera.position).addScaledVector(fwd, -6); fill.position.y += 3; fill.target.position.copy(car.pos); fill.target.updateMatrixWorld(); fill.intensity = (0.45 - 0.1 * night) * (1 - scan) * (1 - high); fill.color.set(night > 0.5 ? '#e8c9b0' : '#ffd9c8');
@@ -177,6 +180,9 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   let ready = 0; const jobs_ = [...opening.map(compile), post.compile()];
   await Promise.all(jobs_.map((j) => j.then(() => onProgress(0.7 + (0.25 * ++ready) / jobs_.length))));
   draw(0, 0, 0); onProgress(1);
+  // People arrive after the opening shot is up: fetched, posed and prepared in the background.
+  const PEOPLE = ['male_adult_15', 'female_adult_06', 'wood_male_01', 'business_female_01', 'male_adult_17'].slice(0, quality.name === 'low' ? 3 : 5);
+  crowd.load(gl, PEOPLE.map((n) => `${base}models/people/${n}.glb`), quality.shadow > 0 && !quality.low).then(() => compile(crowd.group)).then(() => { if (!gone) crowdOn = true; }).catch((e) => console.warn('No people today:', e));
 
   // Drawing something for the first time makes the graphics card stop and prepare it. Off screen, on a
   // postage stamp, one object a frame, nobody notices.
@@ -209,7 +215,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     info() { const { render, memory } = renderer.info; return { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, dpr, tier: quality.name, backend: 'webgl2' }; },
     /** Screen position (0..1) of a world point, for labels. */
     project(v, out) { out.copy(v).project(camera); out.x = out.x * 0.5 + 0.5; out.y = 0.5 - out.y * 0.5; return out; },
-    cow: tunnel.cow, stalls: bazaar.stalls, title, traffic, drive, greet: bazaar.greet,
+    cow: tunnel.cow, stalls: bazaar.stalls, title, traffic, drive, greet: bazaar.greet, crowd, get crowdReady() { return crowdOn; },
     /** Hand the wheel to the visitor, at the hour it is on the ride now (b), from wherever the rickshaw is. */
     takeWheel(b) { const K = (c) => track[c](Math.min(SECTIONS, b)); const ride = aim(camera, Math.min(8.85, b), aspect, 0, null); drive.begin(ride.s, ride.d, camera); driving = { tod: K('tod') }; },
     giveBack() { driving = null; drive.end(); lastS = null; },
