@@ -19,6 +19,11 @@ Every imported asset on the site. The public version of this is [public/credits.
 | Surfaces | `public/world/tex/` | `asphalt_02`, `concrete_pavers_02`, `concrete_wall_008`, `worn_plaster_wall`, `rock_face_03`, Poly Haven | CC0 | 2026-12-11 |
 | Montserrat, Tilt Neon, Yatra One | loaded by `next/font` | Google Fonts | OFL 1.1 | 2026-12-11 |
 | Oldschool Grotesk ExtraBold | `src/assets/` | supplied with the original site | not recorded here | before 2024 |
-| Sound | `src/world/audio.js` | synthesised in the browser | ours | 2026-12-11 |
+| Sound effects (stand-ins, echo, lidar ping) | `src/world/audio.js` | synthesised in the browser | ours | 2026-12-11 |
+| Music | `public/world/sound/music.mp3` | "Bombay Summer" by Shane Ivers, [Silverman Sound](https://www.silvermansound.com/free-music/bombay-summer) | CC BY 4.0, levelled | 2026-12-22 |
+| Engine, idling | `idle.mp3` | "29_tuktuk_jodhpur.WAV" by LukeIRL, [freesound](https://freesound.org/people/LukeIRL/sounds/176114/) | CC BY 4.0, looped, levelled | 2026-12-22 |
+| Engine, driving | `engine.mp3` | "INSIDE AN AUTO RICKSHAW IN MUMBAI" by ambar das, [freesound](https://freesound.org/people/ambar%20das/sounds/203177/) | CC0 | 2026-12-22 |
+| Horn | `horn.mp3` | by kyles, [freesound](https://freesound.org/people/kyles/sounds/451321/) | CC0 | 2026-12-22 |
+| Traffic, market, rain, sea | `traffic.mp3`, `market.mp3`, `rain.mp3`, `sea.mp3` | seventhsamurai 585731, Lenguaverde 453005, kijjaz 856405, dan.pugsley 457956, freesound | CC0 | 2026-12-22 |
 
 The CC BY files came by way of the [Objaverse](https://objaverse.allenai.org) dataset, which mirrors them under their original licences.

@@ -41,6 +41,17 @@ simplified, with their walk and idle animations. Used under the MIT License:
   THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Skies, surfaces, the cliff and the plastic chair are from Poly Haven (CC0): https://polyhaven.com
+
+Music: "Bombay Summer" by Shane Ivers, https://www.silvermansound.com/free-music/bombay-summer
+  (CC BY 4.0, levelled and re-encoded).
+Sound recordings, from freesound.org, trimmed into loops, levelled and re-encoded:
+  "29_tuktuk_jodhpur.WAV" by LukeIRL, https://freesound.org/people/LukeIRL/sounds/176114/ (CC BY 4.0)
+  "INSIDE AN AUTO RICKSHAW IN MUMBAI" by ambar das, https://freesound.org/people/ambar%20das/sounds/203177/ (CC0)
+  "auto horn honk real nice clean slight street echo India" by kyles, https://freesound.org/people/kyles/sounds/451321/ (CC0)
+  "Ext Mumbai City Traffic Ambience" by seventhsamurai, https://freesound.org/people/seventhsamurai/sounds/585731/ (CC0)
+  "Mumbai - Market" by Lenguaverde, https://freesound.org/people/Lenguaverde/sounds/453005/ (CC0)
+  "Raining in Bangkok 01" by kijjaz, https://freesound.org/people/kijjaz/sounds/856405/ (CC0)
+  "Waves lapping on rocks" by dan.pugsley, https://freesound.org/people/dan.pugsley/sounds/457956/ (CC0)
 Built with three.js (MIT), Lenis (MIT) and Next.js (MIT).
 Typefaces Montserrat, Tilt Neon and Yatra One are used under the SIL Open Font License.
 

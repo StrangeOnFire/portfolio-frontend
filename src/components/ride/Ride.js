@@ -209,6 +209,7 @@ export default function Ride() {
         sound?.update({
           speed, scan: bb > 3.22 && bb < 3.9 ? 1 : 0, rain: world.state.rainWish ?? clamp((bb - 3.95) * 6) * clamp((7 - bb) * 0.5),
           sea: clamp((3.1 - bb) * 2) + 0.5 * clamp((bb - 8) * 2), market: clamp((bb - 4) * 4) * clamp((5.1 - bb) * 4), tunnel: clamp((bb - 3.02) * 12) * clamp((3.95 - bb) * 12),
+          city: clamp((bb - 2.2) * 2) * clamp((8.95 - bb) * 3) * (1 - clamp((bb - 3.02) * 12) * clamp((3.95 - bb) * 12)), finale: driving ? 0 : clamp((bb - 8.9) * 3),
         });
       };
 
