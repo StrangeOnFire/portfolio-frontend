@@ -124,14 +124,15 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     const high = ss(30, 120, camera.position.y);
     sky.update(tod, scene); if (high > 0) U.uFog.value.x *= 1 - 0.55 * high;
     // Shadows matter while the sun is up. After dark they would cost a lot and show nothing.
-    const sunlit = quality.shadow > 0 && tod < 0.46 && high === 0; renderer.shadowMap.autoUpdate = sunlit; sky.sun.shadow.intensity = sunlit ? 1 - ss(0.34, 0.45, tod) : 0;
+    const sunlit = quality.shadow > 0 && tod < 0.46 && high === 0 && !(driving && b > 2.9); // the ride has no sun in the tunnel, market or city
+    renderer.shadowMap.autoUpdate = sunlit; sky.sun.shadow.intensity = sunlit ? 1 - ss(0.34, 0.45, tod) : 0;
     const night = U.uNight.value, scan = K('scan');
     U.uRain.value = state.rainWish ?? K('rain'); U.uWet.value = K('wet'); U.uScan.value.x = scan;
     U.uScanPos.value.set(car.pos.x, ROAD_Y + 1.9, car.pos.z, 0); U.uScan.value.y = (t * 9) % U.uScan.value.z;
     U.uWind.value = 1 + 0.5 * U.uRain.value;
     G.uLampTo.value = tod < 0.14 ? -60 : s + 10 + 1700 * ss(0.14, 0.34, tod);
     G.uCull.value.set(s - K('r') * Math.cos((K('th') * Math.PI) / 180), driving ? 0 : 5 * (ss(1.1, 1.2, b) * (1 - ss(2.28, 2.42, b)) + ss(7.88, 7.95, b) * (1 - ss(8.3, 8.36, b))));
-    car.update(s, d, speed, night, scan, t, driving ? drive.car : null);
+    car.update(s, d, speed, night, scan, t, driving ? drive.car : null, dt);
     const near = quality.low ? (high > 0 ? 260 : 190) : high > 0 ? 1600 : Math.abs(camera.position.y - ROAD_Y) < 7 ? 300 : 640;
     palms.window(s - (quality.low ? 30 : 80), s + near); lamps.window(s - 80, s + near + (high > 0 ? 1400 : 160));
     ocean.update(camera); title.update(driving ? SECTIONS : b);

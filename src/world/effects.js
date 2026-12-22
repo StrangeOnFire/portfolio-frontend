@@ -37,7 +37,7 @@ export function createTraffic(models, vehicleMaterial, quality) {
   return {
     group, cars, setPx(v) { lamps.material.uniforms.uPx.value = v; },
     /** Where the cars on our side are at time t, as road positions. */
-    ours(t) { return list.filter((c) => c.v > 0).map((c) => ({ s: (((c.s + t * c.v) % L) + L) % L, d: c.d })); },
+    ours(t) { return list.filter((c) => c.v > 0).map((c) => ({ s: (((c.s + t * c.v) % L) + L) % L, d: c.d, v: c.v })).filter((c) => !inMarket(c.s) && !(c.s > S.tunnelIn - 10 && c.s < S.tunnelOut + 10)); }, // the ones drawn
     /** Those coming the other way run down the road as time passes; those on our side run up it. */
     update(t, night) {
       list.forEach((c, i) => {

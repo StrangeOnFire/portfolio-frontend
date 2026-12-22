@@ -79,17 +79,17 @@ export function createVehicle(gltf, quality) {
   return {
     group, rig, spot, V, pos, body, charm,
     /** Put it at s on the road, d metres right of the centre line. `speed` is in m/s, for lean and shake. */
-    update(s, d, speed, night, dark, t, held = null) {
+    update(s, d, speed, night, dark, t, held = null, dt = 1 / 60) {
       at(s, d, 0, pos); group.position.copy(pos);
       const k = held ? held.steer * 0.08 + held.psi * 0.02 : bend(s + 1); group.rotation.y = yaw(s) - (held ? held.psi : 0);
-      V.uRoll.value = held ? (V.uRoll.value + speed * 0.016) : s; V.uSteer.value = THREE.MathUtils.clamp(held ? held.steer * 0.45 : k * 5.5, -0.5, 0.5);
+      V.uRoll.value = held ? (V.uRoll.value + speed * dt) : s; V.uSteer.value = THREE.MathUtils.clamp(held ? held.steer * 0.45 : k * 5.5, -0.5, 0.5);
       const sp = Math.min(Math.abs(speed), 30);
       rig.rotation.z = THREE.MathUtils.clamp(k * sp * 0.09, -0.07, 0.07) + Math.sin(t * 31) * 0.0016 + Math.sin(s * 0.9) * 0.004 * Math.min(1, sp / 6);
       rig.rotation.x = Math.sin(s * 0.61) * 0.004 * Math.min(1, sp / 6); rig.position.y = Math.sin(t * 47) * 0.0014 + Math.abs(Math.sin(s * 1.15)) * 0.008 * Math.min(1, sp / 6);
       const lamp_ = Math.max(night, dark);
       V.uHead.value = 1.2 + lamp_ * 16; V.uTail.value = 2.2 + lamp_ * 7; V.uSign.value = 0.6 + lamp_ * 3;
       // The charm swings: back when it speeds up, forward when it brakes, side to side in the turns.
-      const acc = (speed - lastV) * 60; lastV = speed; swing = swing * 0.9 + THREE.MathUtils.clamp(acc, -6, 6) * 0.004;
+      const acc = dt > 0 ? (speed - lastV) / dt : 0; lastV = speed; swing = swing * Math.exp(-6 * dt) + THREE.MathUtils.clamp(acc, -6, 6) * 0.24 * dt;
       charm.rotation.x = swing + Math.sin(t * 3.1) * 0.05; charm.rotation.z = -k * sp * 0.4 + Math.sin(t * 2.3) * 0.06;
       rig.updateWorldMatrix(true, false); spot.position.copy(lampAt).applyMatrix4(rig.matrixWorld); spot.target.position.copy(lampTo).applyMatrix4(rig.matrixWorld); spot.target.updateMatrixWorld();
       spot.intensity = lamp_ * 150; uBeam.value = lamp_ * 0.05;

@@ -64,7 +64,8 @@ export function createAudio(ctx, base = '/world/sound/') {
       set(rec.traffic.gain.gain, 0.3 * city * (1 - market * 0.6), 0.6);
       set(wet.gain, 0.04 + 0.55 * tunnel, 0.3);
       // Music, quietly under everything, swelling for the fireworks. The drone stands in until it arrives.
-      set(rec.music.gain.gain, 0.2 + 0.4 * finale, 0.8); // every recording is levelled to -23 LUFS; these gains are the mix set(tan.gain, R('music') ? 0 : 0.055 + 0.03 * (1 - k), 0.6);
+      set(rec.music.gain.gain, 0.2 + 0.4 * finale, 0.8); // every recording is levelled to -23 LUFS; these gains are the mix
+      set(tan.gain, R('music') ? 0 : 0.055 + 0.03 * (1 - k), 0.6);
       if (scan > 0.5 && ctx.currentTime > pingAt) { pingAt = ctx.currentTime + 1.55; const o = tone(1180, ctx.currentTime, 0.11, 0.035, 'sine', room, 6000); o.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.11); }
     },
     ctx,

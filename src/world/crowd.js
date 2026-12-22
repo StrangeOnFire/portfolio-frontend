@@ -11,8 +11,10 @@ import { rng } from './scatter.js';
 const FRAMES = { walk: 20, idle: 24 }; // poses kept from each clip
 const W = 2048; // texture width; a pose of a body may take several rows
 
+const breathe = () => new Promise((r) => setTimeout(r, 0)); // let the page draw a frame between pieces of work
+
 /** Play each clip of a skinned glTF and record every pose. `names` says which clip is the walk and which the idle. */
-function bakeAvatar(gltf, names = { walk: 'walk', idle: 'idle' }) {
+async function bakeAvatar(gltf, names = { walk: 'walk', idle: 'idle' }) {
   const meshes = []; gltf.scene.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
   gltf.scene.updateMatrixWorld(true);
   // One vertex list for the whole body, keeping each part's material as a group.
@@ -20,7 +22,7 @@ function bakeAvatar(gltf, names = { walk: 'walk', idle: 'idle' }) {
   const rows = Math.ceil(n / W), clips = {}, mixer = new AnimationMixer(gltf.scene);
   const total = Object.values(FRAMES).reduce((a, b) => a + b, 0) * rows;
   const pos = new Uint16Array(W * total * 4), nor = new Uint16Array(W * total * 4);
-  const v = new THREE.Vector3(), nv = new THREE.Vector3(), si = new THREE.Vector4(), sw = new THREE.Vector4(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), acc = new THREE.Vector3(), tmp = new THREE.Vector3(), B3 = new THREE.Matrix3();
+  const v = new THREE.Vector3(), bp = new THREE.Vector3(), nv = new THREE.Vector3(), si = new THREE.Vector4(), sw = new THREE.Vector4(); let M = new THREE.Matrix4(); const N3 = new THREE.Matrix3(), acc = new THREE.Vector3(), tmp = new THREE.Vector3(), B3 = new THREE.Matrix3();
   let row = 0, top = 0;
   for (const [name, F] of Object.entries(FRAMES)) {
     const clip = gltf.animations.find((c) => c.name === names[name]); if (!clip) continue;
@@ -30,11 +32,14 @@ function bakeAvatar(gltf, names = { walk: 'walk', idle: 'idle' }) {
       mixer.setTime((f / F) * clip.duration); gltf.scene.updateMatrixWorld(true);
       for (const { m, first, count } of parts) {
         const g = m.geometry, sk = m.skeleton; N3.getNormalMatrix(m.matrixWorld); B3.setFromMatrix4(m.bindMatrix);
+        // Each bone's matrix once per pose, then every vertex is a weighted sum of four of them (as three's skinning does).
+        const bm = sk.bones.map((bone, b) => new THREE.Matrix4().multiplyMatrices(bone.matrixWorld, sk.boneInverses[b]));
         for (let i = 0; i < count; i++) {
-          v.fromBufferAttribute(g.attributes.position, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld);
-          // Normals turn with the bones that carry them.
-          si.fromBufferAttribute(g.attributes.skinIndex, i); sw.fromBufferAttribute(g.attributes.skinWeight, i); nv.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(B3); acc.set(0, 0, 0);
-          for (let k = 0; k < 4; k++) { const w = sw.getComponent(k); if (!w) continue; const b = si.getComponent(k); M.multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b]); acc.addScaledVector(tmp.copy(nv).transformDirection(M), w); }
+          si.fromBufferAttribute(g.attributes.skinIndex, i); sw.fromBufferAttribute(g.attributes.skinWeight, i);
+          bp.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m.bindMatrix); nv.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(B3);
+          v.set(0, 0, 0); acc.set(0, 0, 0);
+          for (let k = 0; k < 4; k++) { const w = sw.getComponent(k); if (!w) continue; M = bm[si.getComponent(k)]; v.addScaledVector(tmp.copy(bp).applyMatrix4(M), w); acc.addScaledVector(tmp.copy(nv).transformDirection(M), w); }
+          v.applyMatrix4(m.bindMatrixInverse).applyMatrix4(m.matrixWorld);
           acc.transformDirection(m.bindMatrixInverse).applyMatrix3(N3).normalize();
           const j = first + i, o = ((row + Math.floor(j / W)) * W + (j % W)) * 4;
           pos[o] = DataUtils.toHalfFloat(v.x); pos[o + 1] = DataUtils.toHalfFloat(v.y); pos[o + 2] = DataUtils.toHalfFloat(v.z);
@@ -42,6 +47,7 @@ function bakeAvatar(gltf, names = { walk: 'walk', idle: 'idle' }) {
           if (v.y > top) top = v.y;
         }
       }
+      if (f % 6 === 5) await breathe();
     }
   }
   const tex = (a) => { const t = new THREE.DataTexture(a, W, total, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
@@ -101,7 +107,7 @@ export function createCrowd(quality) {
     async load(loader, urls, shadows, dogUrl) {
       const glbs = await Promise.all([...urls, ...(dogUrl ? [dogUrl] : [])].map((u) => loader.loadAsync(u)));
       for (const [gi, gltf] of glbs.entries()) {
-        const dog = dogUrl && gi === glbs.length - 1, b = bakeAvatar(gltf, dog ? { walk: 'walk', idle: 'lie' } : undefined), meshes = [];
+        const dog = dogUrl && gi === glbs.length - 1, b = await bakeAvatar(gltf, dog ? { walk: 'walk', idle: 'lie' } : undefined), meshes = [];
         if (dog) dogKind = kinds.length;
         const aA = new THREE.InstancedBufferAttribute(new Float32Array(many * 4 + 16), 4), aB = new THREE.InstancedBufferAttribute(new Float32Array(many * 4 + 16), 4);
         for (const { g, mat } of b.geos) {

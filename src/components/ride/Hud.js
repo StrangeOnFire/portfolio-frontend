@@ -49,14 +49,14 @@ export default function Hud({ ref, resume }) {
       setProgress(p) { if (bar.current) bar.current.style.transform = `scaleX(${p})`; if (pct.current) pct.current.textContent = `${Math.round(p * 100)}%`; },
       setSound(v) { sound.current?.setAttribute("aria-pressed", String(v)); },
       ride({ s, x, z, b, length, drive }) {
-        const p = drive ? 1 : Math.min(1, Math.max(0, s / length));
+        const p = Math.min(1, Math.max(0, (drive ? drive.reach : s) / length)); // driving, the map still only shows road already seen
         trail.current?.setAttribute("stroke-dasharray", `${p} 1`);
         dot.current?.setAttribute("transform", `translate(${mapX(x)} ${mapY(z)})`);
         // Driving, the meter shows speed and distance driven.
-        const free = !drive && b > 8.4, key = drive ? `d${Math.round(drive.kmh)}|${drive.km.toFixed(2)}` : free ? "free" : s.toFixed(0);
+        const free = !drive && b > 8.4, key = drive ? `d${drive.kmh.toFixed(1)}|${drive.km.toFixed(2)}` : free ? "free" : s.toFixed(0);
         if (key !== lastMeter) {
           lastMeter = key;
-          if (drive) { show(km, drive.km.toFixed(2), 3); show(fare, String(Math.min(999, Math.round(drive.kmh))).padStart(3, " "), 3); }
+          if (drive) { show(km, drive.km.toFixed(2), 3); show(fare, Math.min(99.9, drive.kmh).toFixed(1), 3); } // the meter's point is fixed: 48.3
           else { show(km, (s / 1000).toFixed(2), 3); show(fare, free ? "000" : (26 + (s / 1000) * 17.1).toFixed(1), 3); }
           if (fareL.current) fareL.current.textContent = drive ? "km/h" : "Fare ₹";
         }
@@ -107,7 +107,7 @@ export default function Hud({ ref, resume }) {
       <div className="horn">
         <button type="button" className="btn btn-horn" data-track="Horn" onClick={() => on.current.horn?.()}>Horn OK Please</button>
         <small className="when-ride">turns the sound on</small>
-        <button type="button" className="btn btn-ghost" data-track="Take the wheel" data-track-from="start" onClick={() => on.current.drive?.()}>Take the wheel</button>
+        <button type="button" className="btn btn-ghost" data-track="Take the wheel" data-track-from="start" onClick={() => on.current.drive?.("start")}>Take the wheel</button>
         <small className="when-load" role="status"><i><b ref={bar} /></i> starting the engine <span ref={pct}>0%</span></small>
       </div>
       <button type="button" className="btn play" data-track="Play 3D ride" onClick={() => on.current.play?.()}>Play the 3D ride</button>

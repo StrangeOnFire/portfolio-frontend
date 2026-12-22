@@ -140,7 +140,7 @@ export default function Ride() {
       let b = place(window.scrollY), t0 = performance.now(), last = t0, speed = 0;
       let cutTo = null, then = null, cut = 0; // a jump down the road (where to), or a change of scene (what to do in the dark); how dark it is
       // Taking the wheel: keys held, touch pedals held, kilometres driven.
-      const keys = new Set(), pad = {}; let km = 0, push = 0; // push: scrolling while driving still moves the rickshaw, down for forward, up for back
+      const keys = new Set(), pad = {}; let km = 0, push = 0, reach = 0; // push: scrolling while driving still moves the rickshaw, down for forward, up for back
       const held = (...k) => k.some((c) => keys.has(c));
       const input = () => ({ throttle: clamp((held("ArrowUp", "KeyW") || pad.up ? 1 : 0) - (held("ArrowDown", "KeyS") || pad.down ? 1 : 0) + push / 120, -1, 1), steer: (held("ArrowRight", "KeyD") || pad.right ? 1 : 0) - (held("ArrowLeft", "KeyA") || pad.left ? 1 : 0), brake: held("Space") });
       let smooth = 16.7, room = 0, wait = 2, dropped = 0;
@@ -179,8 +179,8 @@ export default function Ride() {
         } else if (cut) cut = Math.max(0, cut - dt / 0.55);
         const driving = world.driving, t = (now - t0) / 1000;
         if (driving && !jumped) {
-          push *= Math.exp(-3.2 * dt);
-          const hit = world.drive.step(dt, input(), world.traffic.ours(t));
+          push *= Math.exp(-3.2 * dt); if (Math.abs(push) < 2) push = 0;
+          const hit = world.drive.step(dt, input(), world.traffic.group.visible ? world.traffic.ours(t) : []);
           km += Math.abs(world.drive.car.v) * dt / 1000;
           if (hit > 2) sound?.bump(Math.min(1, hit / 10));
         }
@@ -196,9 +196,10 @@ export default function Ride() {
         const bb = driving ? at.b : b;
         const step = !driving && b > 3.2 && b < 3.48 ? "see" : !driving && b >= 3.48 && b < 3.7 ? "think" : !driving && b >= 3.7 && b < 3.97 ? "act" : "";
         if (root.dataset.step !== step) root.dataset.step = step;
-        const tone = (driving ? at.tod < 0.3 : b < 0.72) ? "day" : "dark";
+        const tone = (driving ? at.tod < 0.06 && at.b < 2.6 : b < 0.72) ? "day" : "dark";
+        if (!driving) reach = Math.max(reach, at.s); else if (Math.abs(at.s - reach) < 60) reach = Math.max(reach, at.s);
         if (root.dataset.tone !== tone) root.dataset.tone = tone;
-        H.ride({ s: at.s, x: world.car.pos.x, z: world.car.pos.z, b: bb, length: route.L, drive: driving ? { kmh: Math.abs(at.speed) * 3.6, km } : null });
+        H.ride({ s: at.s, x: world.car.pos.x, z: world.car.pos.z, b: bb, length: route.L, drive: driving ? { kmh: Math.abs(at.speed) * 3.6, km, reach } : null });
         if (!driving && b > 4 && b < 5) { let k = world.stalls.findIndex((q) => q.s > at.s + 5); H.skill(k < 0 ? NAMES.length - 1 : k); } else H.skill(-1);
         if (bb > 3.3 && bb < 3.78) {
           world.project(v.copy(world.cow.position).setY(route.ROAD_Y + 0.9), screen);
@@ -304,6 +305,7 @@ export default function Ride() {
         if (e.target.closest?.("[data-postcard]")) { e.preventDefault(); postcard(e.target.closest("[data-postcard]").dataset.postcard); return; }
         if (e.target.closest?.("[data-drive]")) { e.preventDefault(); takeWheel(e.target.closest("[data-drive]").dataset.drive || "page"); return; }
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (world.driving && e.target.closest?.('a[href^="#"]')) { e.preventDefault(); giveBack(); return; } // the logo, while driving: back to the ride, where it was left
         const link = e.target.closest?.('a[href^="#"]'), to = link && document.getElementById(link.hash.slice(1));
         if (!to) return;
         e.preventDefault();
@@ -352,7 +354,7 @@ export default function Ride() {
         sound.horn(); world.state.honk = 1;
       };
       H.onHorn(honk);
-      H.onDrive(() => takeWheel("corner"));
+      H.onDrive((from) => takeWheel(from ?? "corner"));
       H.onStop(giveBack);
       H.onPad((k, down) => { if (k === "horn") { if (down) honk(); } else pad[k] = down; });
       H.onSound(async () => {

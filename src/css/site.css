@@ -220,7 +220,7 @@ html[data-tone="day"]:not([data-mode="still"]) .logo img, html[data-mode="boot"]
 .driving { display: none; }
 html[data-mode="drive"] #content, html[data-mode="drive"] .skip { opacity: 0; visibility: hidden; }
 .hud[data-mode="drive"] .driving { display: block; }
-.hud[data-mode="drive"] :is(.top nav, .horn, .scroll-hint, .wheel) { display: none; }
+.hud[data-mode="drive"] :is(.top nav, .horn, .scroll-hint, .wheel, .clock) { display: none; }
 .hud[data-mode="drive"] .side, .hud[data-mode="drive"] .map { display: flex; opacity: 1; visibility: visible; }
 .hud[data-mode="drive"] .map { display: block; }
 .hud[data-mode="drive"] .meter { opacity: 1; }
@@ -230,7 +230,7 @@ html[data-mode="drive"] #content, html[data-mode="drive"] .skip { opacity: 0; vi
 .snap svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 .btn-quiet { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px rgb(246 242 231 / 0.6); }
 .btn-quiet:hover { background: var(--cream); color: var(--ink); }
-.drive-help { position: absolute; left: 50%; bottom: calc(var(--pad) + 12px); transform: translateX(-50%); padding: 0.6em 1em; border-radius: 6px; background: rgb(8 12 10 / 0.72); font-size: 0.92rem; font-weight: 600; white-space: nowrap; animation: help 9s forwards; }
+.drive-help { position: absolute; left: 50%; top: calc(var(--pad) * 0.6 + 58px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2 * var(--pad) - 120px); padding: 0.6em 1em; border-radius: 6px; background: rgb(8 12 10 / 0.72); font-size: 0.92rem; font-weight: 600; line-height: 1.9; text-align: center; animation: help 9s forwards; }
 .drive-help kbd { display: inline-block; min-width: 1.6em; padding: 0.1em 0.35em; margin: 0 0.12em; border-radius: 4px; background: var(--cream); color: var(--ink); font: 800 0.8rem/1.4 var(--display); text-align: center; }
 @keyframes help { 0%, 75% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 .pad { display: none; }
@@ -276,7 +276,8 @@ html[data-mode="still"] .scroll-hint span { animation: none; }
   .name { left: 7.2vw; top: 15.4svh; font-size: 19.4vw; line-height: 0.86; }
   .name span { display: block; }
   .hero-copy { max-width: 21rem; margin-bottom: 78px; }
-  .scroll-hint { left: auto; right: calc(var(--pad) + 118px); bottom: calc(var(--pad) + 14px); transform: none; }
+  .scroll-hint { left: auto; right: calc(var(--pad) + 62px); bottom: calc(var(--pad) + 14px); transform: none; }
+  .hud:not([data-moving="true"]) .wheel { display: none; } /* the first screen has the horn; the wheel appears once moving */
   .horn .btn-ghost { display: none; }
   .scroll-hint b { display: none; }
   .scroll-hint b + b { display: inline; }
@@ -349,6 +350,7 @@ html[data-mode="still"] .scroll-hint span { animation: none; }
   .about h2 { font-size: 1.75rem; }
   .traits li { font-size: 0.9rem; padding: 0.28em 0; }
   .stop { width: min(19rem, 42vw); }
+  .drive-cta span { display: none; }
   .stop h2 { font-size: 2.2rem; }
   .stop p:not(.plate) { font-size: 0.92rem; margin-bottom: 0.9rem; }
   .side { bottom: 14px; }
