@@ -10,6 +10,9 @@ The single source of truth for this build. Change it by decision, and log the de
 - **Mapping:** one market stall = one skill. One billboard and landmark = one project. The last stop = contact. The road's shape = "with love, from India".
 - **Look:** a modern open-world game. Photographic skies, wet roads that mirror what is above them, neon, rain. Not illustrated, not abstract.
 - **Movement:** native scroll (through Lenis) is the accelerator. Golden hour to moonlit night in one unbroken shot.
+- **Taking the wheel:** a button ("Take the wheel" at the start, the steering-wheel icon, the finale) hands the rickshaw to the visitor: scroll, W A S D or arrows, or touch pedals. Esc or "Back to the ride" returns to the scripted ride at the same scroll position. Scrolling always moves the rickshaw, in either mode.
+- **Life:** people stroll the sea wall and the market (Microsoft Rocketbox avatars, walk and idle baked into a texture at load), street dogs sleep on the pavements, scooters park along the kerb, kites fly over the sea at golden hour, cars run both ways.
+- **Keepsakes:** "Save a postcard" frames whatever is on screen (share sheet on phones, a download on computers). The night market's banner welcomes the visitor by city (from Vercel's location header; nothing stored).
 - **Hidden layer:** cheat codes. Type DIWALI, MONSOON, LOVE or CHAI; on touch, tap the logo five times. The little map only draws the road behind you, so the heart gives itself away slowly.
 
 ## 2. The journey
@@ -44,15 +47,16 @@ The single source of truth for this build. Change it by decision, and log the de
 
 Measured on a production build with `node tools/capture.mjs`.
 
-| Budget | Phone | Desktop | Measured 2026-12-11 (Apple M5) |
+| Budget | Phone | Desktop | Measured 2026-12-22 (Apple M5) |
 |---|---|---|---|
-| Whole visit | 15 MB | 25 MB | 4.1 / 4.2 MB |
-| Draw calls, all passes | 120 | 300 | 105 / 127 |
-| Triangles, all passes | 700,000 | 2,500,000 | 649,000 / 2,036,000 |
-| Average frame while scrolling | 20 ms | 16.7 ms + 1 | 16.7 / 16.8 ms |
-| Worst frame | 33 ms | 50 ms | 16.8 / 33.4 ms |
+| Whole visit | 15 MB | 25 MB | 5.6 / 5.7 MB |
+| Draw calls, all passes | 120 | 300 | 116 / 166 |
+| Triangles, all passes | 900,000 | 2,500,000 | 836,000 / 2,473,000 |
+| Average frame while scrolling | 20 ms | 16.7 ms + 1 | 16.7 / 16.7 ms |
+| Worst frame | 33 ms | 50 ms | 16.8 / 16.8 ms |
 | Console errors | 0 | 0 | 0 |
 
+The phone triangle budget rose from 700,000 to 900,000 on 22 December for the people, dogs and traffic. The peak is the frame on which the road's reflection is redrawn (every other frame on phones); slow devices lower their resolution and then drop effects on their own.
 Phone figures are a phone-sized window on a fast Mac. They have not been checked on a real phone.
 
 ## 6. Device tiers
@@ -77,3 +81,4 @@ Force one with `?tier=high`, `medium`, `low` or `still`.
 - [ ] A person has watched the whole ride and judged the motion
 - [ ] A person has listened to the sound
 - [ ] Tested on a mid-range Android phone, and an iPhone in Low Power Mode
+- [ ] A person has driven the loop with keys and with touch, and judged the handling

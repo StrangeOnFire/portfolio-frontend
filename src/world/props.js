@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { patch } from './air.js';
 import { S, L } from './route.js';
-import { stand, instanced } from './build.js';
-import { rng } from './scatter.js';
+import { stand } from './build.js';
+import { rng, Scatter } from './scatter.js';
 
-/** One instanced mesh per part of a model, every part sharing the same list of places. */
-function place(gltf, list, { cast = true, layer = 0, emit = 0.6, scale = 1, glow = 0.12 } = {}) {
-  const group = new THREE.Group(), parts = [];
+/** One instanced mesh per part of a model, every part sharing the same list of places, only those near the camera drawn. */
+function place(gltf, list, { cast = false, layer = 1, emit = 0.6, scale = 1, glow = 0.12 } = {}) {
+  const parts = [], defs = [];
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => { if (o.isMesh) parts.push(o); });
   for (const o of parts) {
@@ -20,9 +20,9 @@ function place(gltf, list, { cast = true, layer = 0, emit = 0.6, scale = 1, glow
       emissive: src.emissiveMap ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0), emissiveIntensity: emit,
       color: src.color, roughness: src.roughness ?? 0.8, metalness: src.metalness ?? 0, alphaTest: src.alphaTest || 0, side: src.side,
     }), { fPars: 'uniform float uNight;', emit: `totalEmissiveRadiance*=uNight*2.+.15; totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.58,.3)*uNight*${glow.toFixed(2)};` });
-    const im = instanced(g, m, list, { cast, layer }); im.frustumCulled = false; group.add(im);
+    defs.push({ geometry: g, material: m, castShadow: cast, layer });
   }
-  return group;
+  return new Scatter(defs, list.map((q) => ({ s: q.s, matrix: q.m })));
 }
 
 export function createProps(models, quality) {
@@ -31,18 +31,20 @@ export function createProps(models, quality) {
   const scoot = [];
   for (let s = S.bazaarIn + 4; s < S.cityOut - 10; s += 7 + R() * 16) {
     const n = 1 + Math.floor(R() * (R() < 0.3 ? 6 : 3));
-    for (let k = 0; k < n; k++) scoot.push({ m: stand(s + k * 0.95, -10.35 - R() * 0.25, 0.17, -1, -0.5 + (R() - 0.5) * 0.25) });
+    for (let k = 0; k < n; k++) scoot.push({ s: s + k * 0.95, m: stand(s + k * 0.95, -10.35 - R() * 0.25, 0.17, -1, -0.5 + (R() - 0.5) * 0.25) });
   }
-  for (let s = 60; s < S.tunnelIn - 60; s += 40 + R() * 60) for (let k = 0; k < 1 + Math.floor(R() * 2); k++) scoot.push({ m: stand(s + k * 1.0, 10.3 + R() * 0.2, 0.17, 1, 0.5 + (R() - 0.5) * 0.25) });
-  if (models.scooter) group.add(place(models.scooter, scoot, { layer, scale: 0.0088 })); // the files are in centimetres
+  for (let s = 60; s < S.tunnelIn - 60; s += 40 + R() * 60) for (let k = 0; k < 1 + Math.floor(R() * 2); k++) scoot.push({ s: s + k, m: stand(s + k * 1.0, 10.3 + R() * 0.2, 0.17, 1, 0.5 + (R() - 0.5) * 0.25) });
+  const sets = [];
+  if (models.scooter) sets.push(place(models.scooter, scoot, { scale: 0.0088 })); // the files are in centimetres
 
   // Ice-cream carts on the sea wall, lit with little bulbs once it is dark.
-  const carts = [[150, -12.2, 1.3], [380, -12.4, 1.6], [560, 12.0, -1.5], [S.bazaarIn + 40, -11.6, 1.5], [S.cityOut - 30, -11.8, 1.8]].map(([s, d, t]) => ({ m: stand(s, d, 0.18, d < 0 ? -1 : 1, t) }));
-  if (models.thela) group.add(place(models.thela, carts.map((q) => ({ m: q.m.multiply(new THREE.Matrix4().makeTranslation(0, 0.09, 0)) })), { layer, emit: 1, scale: 0.01 }));
+  const carts = [[150, -12.2, 1.3], [380, -12.4, 1.6], [560, 12.0, -1.5], [S.bazaarIn + 40, -11.6, 1.5], [S.cityOut - 30, -11.8, 1.8]].map(([s, d, t]) => ({ s, m: stand(s, d, 0.18, d < 0 ? -1 : 1, t) }));
+  if (models.thela) sets.push(place(models.thela, carts.map((q) => ({ s: q.s, m: q.m.multiply(new THREE.Matrix4().makeTranslation(0, 0.09, 0)) })), { layer, cast: true, emit: 1, scale: 0.01 }));
 
   // A wayside shrine: one where the market begins, one in the city.
-  const shrines = [[S.bazaarIn + 2, -12.9, 0], [S.stop2 - 22, -12.6, 0.3]].map(([s, d, t]) => ({ m: stand(s, d, 0.18, -1, t) }));
-  if (models.shrine) group.add(place(models.shrine, shrines, { layer, emit: 0, scale: 0.013, glow: 0.9 })); // lit by its oil lamps
+  const shrines = [[S.bazaarIn + 2, -12.9, 0], [S.stop2 - 22, -12.6, 0.3]].map(([s, d, t]) => ({ s, m: stand(s, d, 0.18, -1, t) }));
+  if (models.shrine) sets.push(place(models.shrine, shrines, { layer, cast: true, emit: 0, scale: 0.013, glow: 0.9 })); // lit by its oil lamps
 
-  return { group };
+  for (const x of sets) group.add(x.group);
+  return { group, window: (a, b) => sets.forEach((x) => x.window(a, b)) };
 }

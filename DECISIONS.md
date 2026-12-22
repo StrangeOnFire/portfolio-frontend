@@ -39,3 +39,12 @@ Newest last. Rejections are here so nobody reopens them by accident.
 - **No FAQ markup**: Google limits FAQ rich results to government and health sites.
 - **Dates are set by hand** (`site.updated`), so the sitemap and structured data change when the words do, not on every deploy.
 - **`data-nosnippet` on the HUD**: the meter and menu text come before the h1 in the HTML.
+
+## The next level (22 December 2026)
+
+- **Free assets only.** People are Microsoft Rocketbox avatars (MIT; they include South Asian clothing). Dogs, scooters, carts and shrines are CC BY models from Sketchfab, fetched through the Objaverse mirror. Everything is credited on the credits page and in LICENSES.md.
+- **Crowds without a crowd's cost:** each avatar's walk and idle are played once at load and written into a half-float texture; hundreds of people then cost one draw per body part. Not in the road's reflection, and fewer of them when the camera is high.
+- **Depth of field:** a single-pass gather at half size (Gustafsson 2018). The sheet's `ap` and `fx` say how strong and how deep; the rickshaw is always sharp, the market's signs too, the finale becomes a miniature.
+- **Take the wheel** is an addition, never a replacement: the scrolled ride is unchanged, and scrolling also drives while driving. The rickshaw keeps to its carriageway (the median and kerb are walls) and drives through the set pieces of whichever stretch of road it is on.
+- **Postcards and the welcome banner** are small things people share. The banner reads the city Vercel already knows from the connection; nothing is stored.
+- **Not done, by choice:** a black-and-yellow taxi (the car model's paint is not separable), a bus and a banyan tree (heavy for what they add), the AI agent (it needs a paid or keyed model; the free in-browser options are too large or too unreliable).

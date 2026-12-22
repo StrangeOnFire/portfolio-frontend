@@ -69,7 +69,7 @@ void vatPose(){ // aA: first row, frames, phase, rate;  aB.x: seconds of the cli
  */
 export function createCrowd(quality) {
   const group = new THREE.Group(), R = rng(61), people = [], kinds = [];
-  const many = quality.low ? (quality.name === 'low' ? 70 : 130) : 230;
+  const many = quality.low ? (quality.name === 'low' ? 60 : 100) : 230;
   // Where people are, and what they are doing: [from s, to s, across from, across to, walking?, how many per 100 m]
   const zones = [
     [22, S.tunnelIn - 40, -13.9, -10.0, 0.86, 9], // the promenade on the sea wall
@@ -112,7 +112,7 @@ export function createCrowd(quality) {
             uniforms: uni, vPars: VAT, vNormal: 'vatPose(); objectNormal=vatN_;', vertex: 'transformed=vatP_;',
             fPars: 'uniform float uNight;', emit: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.6,.34)*uNight*.16;', // the street's own glow
           });
-          const im = new THREE.InstancedMesh(g, m, many); im.count = 0; im.frustumCulled = false; im.layers.set(quality.low ? 1 : 0);
+          const im = new THREE.InstancedMesh(g, m, many); im.count = 0; im.frustumCulled = false; im.layers.set(1); // not in the wet road's mirror: twice the cost for a blur
           if (shadows) {
             im.castShadow = true;
             const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uni, { uTime: U_.uTime }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTime;\n${VAT}`).replace('#include <begin_vertex>', 'vatPose(); vec3 transformed=vatP_;'); };

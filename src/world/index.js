@@ -147,8 +147,8 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     scenery.kites.set(1 - ss(0.2, 0.34, tod));
     fireworks.set(parts.fireworks.ready ? Math.max(ss(9.3, 9.6, b), state.fireWish, driving && tod > 0.85 ? 1 : 0) : 0, state.px); rain.visible = parts.rain.ready && U.uRain.value > 0.01 && !(s > S.tunnelIn - 4 && s < S.tunnelOut - 4) && high === 0;
     traffic.group.visible = parts.traffic.ready && scan < 0.5; if (traffic.group.visible) traffic.update(t, night);
-    props.group.visible = parts.props.ready && high === 0;
-    crowd.group.visible = crowdOn && high === 0 && scan < 0.5; if (crowd.group.visible) crowd.update(t, s);
+    props.group.visible = parts.props.ready && high === 0; if (props.group.visible) props.window(s - 40, s + (quality.low ? 140 : 240));
+    crowd.group.visible = crowdOn && high === 0 && scan < 0.5; if (crowd.group.visible) { const up = camera.position.y - ROAD_Y > 4; crowd.update(t, s, up ? 20 : quality.low ? 30 : 60, up ? (quality.low ? 50 : 100) : quality.low ? 70 : 220); } // from a drone they are specks: fewer, nearer
 
     camera.getWorldDirection(fwd); lights.update(car.pos.x + fwd.x * 8, ROAD_Y + 3, car.pos.z + fwd.z * 8, Math.max(night, 0) * (1 - high), boost);
     fill.position.copy(camera.position).addScaledVector(fwd, -6); fill.position.y += 3; fill.target.position.copy(car.pos); fill.target.updateMatrixWorld(); fill.intensity = (0.45 - 0.1 * night) * (1 - scan) * (1 - high); fill.color.set(night > 0.5 ? '#e8c9b0' : '#ffd9c8');
