@@ -18,28 +18,29 @@ export function createRain(count) {
   return m;
 }
 
-/** Cars and rickshaws on the other side of the road, and a few parked. */
+/** Cars on the road: coming the other way, and overtaking on our side. */
 export function createTraffic(models, vehicleMaterial, quality) {
-  const group = new THREE.Group(), R = rng(31), n = quality.low ? 5 : 9, dummy = new THREE.Object3D(), p = new THREE.Vector3();
+  const group = new THREE.Group(), R = rng(31), toward = quality.low ? 6 : 12, along = quality.low ? 3 : 6, n = toward + along, dummy = new THREE.Object3D(), p = new THREE.Vector3();
   const carG = bake(models.car.scene.getObjectByName('body')), carM = models.car.scene.getObjectByName('body').material;
   const body = patch(new THREE.MeshStandardMaterial({ map: carM.map, normalMap: carM.normalMap, roughnessMap: carM.roughnessMap, metalnessMap: carM.metalnessMap, metalness: 0.75, roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 1.5 }), { color: '{ float gr=step(diffuseColor.r*1.5,diffuseColor.g)*step(diffuseColor.b*1.5,diffuseColor.g); diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,gr); }' });
   const cars = new THREE.InstancedMesh(carG, body, n); cars.castShadow = true; cars.frustumCulled = false; cars.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
-  const tints = ['#c9a21c', '#e8e4d8', '#7d1f22', '#22313d', '#c9a21c', '#3d4b3a', '#b9bcc0', '#c9a21c', '#17181a'].map((c) => new THREE.Color(c)); for (let i = 0; i < n; i++) cars.setColorAt(i, tints[i % tints.length]);
+  const tints = ['#c9a21c', '#e8e4d8', '#7d1f22', '#22313d', '#c9a21c', '#3d4b3a', '#b9bcc0', '#c9a21c', '#17181a', '#e8e4d8', '#22313d'].map((c) => new THREE.Color(c)); for (let i = 0; i < n; i++) cars.setColorAt(i, tints[(i * 7) % tints.length]);
   // head and tail lamps as glowing points
   const lampG = new THREE.BufferGeometry(), lp = new Float32Array(n * 4 * 3), lc = new Float32Array(n * 4 * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) lc.set(k < 2 ? [1, 0.86, 0.62] : [1, 0.05, 0.03], (i * 4 + k) * 3);
   lampG.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lampG.setAttribute('color', new THREE.BufferAttribute(lc, 3));
   const lamps = new THREE.Points(lampG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uPx: { value: 1 } }, vertexShader: 'attribute vec3 color; varying vec3 vC; uniform float uPx; void main(){ vC=color; vec4 m=modelViewMatrix*vec4(position,1.); gl_PointSize=min(uPx*340./-m.z,uPx*90.); gl_Position=projectionMatrix*m; }', fragmentShader: 'varying vec3 vC; uniform float uNight; uniform vec4 uScan; void main(){ float r=length(gl_PointCoord-.5); float a=pow(smoothstep(.5,0.,r),3.); gl_FragColor=vec4(vC*a*(.15+uNight*3.4)*(1.-uScan.x),1.); }' })); lamps.frustumCulled = false;
   group.add(cars, lamps);
-  const list = Array.from({ length: n }, (_, i) => ({ s: (i / n) * L + R() * 40, v: 7 + R() * 4, d: R() < 0.5 ? 2.9 : 6.8 }));
+  const list = [...Array.from({ length: toward }, (_, i) => ({ s: (i / toward) * L + R() * 40, v: -(7 + R() * 5), d: R() < 0.5 ? 2.9 : 6.8 })),
+    ...Array.from({ length: along }, (_, i) => ({ s: (i / along) * L + R() * 60, v: 9 + R() * 5, d: -2.9 }))];
   const inMarket = (s) => s > S.bazaarIn - 26 && s < S.bazaarOut + 8;
   const q = new THREE.Vector3();
   return {
     group, cars, setPx(v) { lamps.material.uniforms.uPx.value = v; },
-    /** They come the other way, so they run down the road as time passes. */
+    /** Those coming the other way run down the road as time passes; those on our side run up it. */
     update(t, night) {
       list.forEach((c, i) => {
-        let s = (((c.s - t * c.v) % L) + L) % L, hide = inMarket(s) || (s > S.tunnelIn - 10 && s < S.tunnelOut + 10);
-        at(s, c.d, 0, p); dummy.position.copy(p); dummy.rotation.set(0, yaw(s) + Math.PI, 0); dummy.scale.setScalar(hide ? 0.0001 : 1); dummy.updateMatrix(); cars.setMatrixAt(i, dummy.matrix);
+        let s = (((c.s + t * c.v) % L) + L) % L, hide = inMarket(s) || (s > S.tunnelIn - 10 && s < S.tunnelOut + 10);
+        at(s, c.d, 0, p); dummy.position.copy(p); dummy.rotation.set(0, yaw(s) + (c.v < 0 ? Math.PI : 0), 0); dummy.scale.setScalar(hide ? 0.0001 : 1); dummy.updateMatrix(); cars.setMatrixAt(i, dummy.matrix);
         [[-0.62, 0.72, -2.1], [0.62, 0.72, -2.1], [-0.7, 0.72, 2.1], [0.7, 0.72, 2.1]].forEach((o, k) => { q.set(...o); if (hide) q.set(0, -50, 0); q.applyMatrix4(dummy.matrix); if (hide) q.set(0, -50, 0); q.toArray(lp, (i * 4 + k) * 3); });
       });
       cars.instanceMatrix.needsUpdate = true; lampG.attributes.position.needsUpdate = true;

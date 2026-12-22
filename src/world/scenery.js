@@ -69,11 +69,15 @@ export function createScenery(models, quality) {
   const pts = [], cols = [], c = new THREE.Color();
   for (let i = 0; i < quality.lights; i++) { const s = S.tunnelOut + R() * (S.cityOut - S.tunnelOut), out = 30 + Math.pow(R(), 0.8) * 620; if (out > landLeft(s) + 60) continue; at(s, -out, -ROAD_Y + 6 + R() * 16, p); p.x += (R() - 0.5) * 60; p.z += (R() - 0.5) * 60; pts.push(p.x, p.y, p.z); c.set(R() < 0.7 ? '#ffb060' : R() < 0.5 ? '#ffe9c9' : R() < 0.5 ? '#8fd3ff' : '#ff6a5a').multiplyScalar(0.25 + R() * 0.8); cols.push(c.r, c.g, c.b); }
   const carpet = new THREE.BufferGeometry(); carpet.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); carpet.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const ringP = [], ringC = []; for (let s = 0; s < L; s += 7.5) for (const d of [-4.2, 4.2]) { at(s, d, 9, p); ringP.push(p.x, p.y, p.z); ringC.push(1, 0.62, 0.26); }
+  // ...and the string of lamps round the bay, which comes on in a wave from the chai stall at the end, both ways round.
+  const ringP = [], ringC = []; for (let s = 0; s < L; s += 7.5) for (const d of [-4.2, 4.2]) { at(s, d, 9, p); ringP.push(p.x, p.y, p.z); const k = Math.abs(((s - S.chai + L * 1.5) % L) - L / 2) / (L / 2); ringC.push(1, 0.62, 1 - k); }
   const ring = new THREE.BufferGeometry(); ring.setAttribute('position', new THREE.Float32BufferAttribute(ringP, 3)); ring.setAttribute('color', new THREE.Float32BufferAttribute(ringC, 3));
   const dot = (uGain, size) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uGain, uPx: { value: 1 }, uSize: { value: size } }, vertexShader: 'attribute vec3 color; varying vec3 vC; uniform float uPx,uSize; uniform float uNight; varying float vF; void main(){ vC=color; vec4 m=modelViewMatrix*vec4(position,1.); float d=-m.z; vF=exp(-d*.00055)*uNight; gl_PointSize=max(uSize*260./d,1.5)*uPx; gl_Position=projectionMatrix*m; }', fragmentShader: 'varying vec3 vC; varying float vF; uniform float uGain; uniform vec4 uScan; void main(){ float r=length(gl_PointCoord-.5); float a=smoothstep(.5,.0,r); gl_FragColor=vec4(vC*a*a*vF*uGain*(1.-uScan.x),1.); }' });
-  const gCarpet = { value: 2.4 }, gRing = { value: 0 };
-  const carpetPts = new THREE.Points(carpet, dot(gCarpet, 5)), ringPts = new THREE.Points(ring, dot(gRing, 9)); for (const m of [carpetPts, ringPts]) { m.frustumCulled = false; group.add(m); }
+  const gCarpet = { value: 2.4 }, gRing = { value: 0 }, uWave = { value: 1 };
+  const carpetPts = new THREE.Points(carpet, dot(gCarpet, 5)), ringPts = new THREE.Points(ring, dot(gRing, 12));
+  // In the ring, blue is how far round the loop from the stall each lamp is (0 at the stall, 1 at the notch); the wave lights them in that order, white-hot as it arrives.
+  ringPts.material.onBeforeCompile = (sh) => { sh.uniforms.uWave = uWave; sh.vertexShader = sh.vertexShader.replace('void main(){ vC=color;', 'uniform float uWave; void main(){ float k=1.-color.b; float on=smoothstep(k-.002,k+.002,uWave*1.02); vC=mix(vec3(1.,.62,.26),vec3(1.,.16,.34)*1.6,on)+vec3(1.,.85,.9)*exp(-abs(uWave-k)*45.)*4.*step(k,uWave*1.02)*step(uWave,.999);'); };
+  ringPts.material.customProgramCacheKey = () => 'ring-wave'; for (const m of [carpetPts, ringPts]) { m.frustumCulled = false; group.add(m); }
 
   // ---- boats at anchor
   const bg = bake(models.boat.scene.getObjectByName('boat'));
@@ -87,5 +91,54 @@ export function createScenery(models, quality) {
   const flock = new THREE.InstancedBufferGeometry(); flock.setAttribute('position', bird.attributes.position); const nb = 34, aB = new Float32Array(nb * 4); for (let i = 0; i < nb; i++) aB.set([R() * 90 + (i % 3) * 120, 26 + R() * 22, 20 + R() * 120 - (i % 2) * 130, R()], i * 4); flock.setAttribute('aB', new THREE.InstancedBufferAttribute(aB, 4)); flock.instanceCount = nb;
   const birds = new THREE.Mesh(flock, bm); birds.frustumCulled = false; group.add(birds);
 
-  return { group, towers, gRing, gCarpet, birds, setPx(v) { carpetPts.material.uniforms.uPx.value = ringPts.material.uniforms.uPx.value = v; } };
+  // ---- kites over the sea front: it is Uttarayan, and the whole city is on its roofs
+  const kites = createKites(R, kiteMat());
+  group.add(kites.group);
+
+  return { group, towers, gRing, gCarpet, uWave, birds, kites, setPx(v) { carpetPts.material.uniforms.uPx.value = ringPts.material.uniforms.uPx.value = v; } };
+}
+
+// A patang: a paper diamond on a bamboo cross, two colours, a little tail. Lit from behind by the low sun.
+function kiteMat() {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { ...U, uKite: { value: 0 } },
+    vertexShader: /* glsl */`attribute vec4 aK; attribute vec3 aC1,aC2; uniform float uTime; varying vec2 vQ; varying vec3 vW,vC1,vC2; varying float vTail,vPat;
+      void main(){ vQ=position.xy; vTail=step(.5,position.z); vC1=aC1; vC2=aC2; vPat=fract(aK.w*7.);
+        vec3 p=position; float ph=aK.w*40.;
+        if(vTail>.5){ float k=-p.y-1.; p.x+=sin(uTime*5.+ph+k*3.)*.18*k; p.z=0.; } // the tail flicks in the wind
+        float sz=1.7+aK.w*1.1; p.xy*=sz;
+        // Swaying on the string, nose into the wind.
+        float yaw=aK.w*6.28+sin(uTime*.4+ph)*.25, tilt=-.5+sin(uTime*1.3+ph)*.12, roll=sin(uTime*.9+ph*1.7)*.35;
+        mat3 Rz=mat3(cos(roll),sin(roll),0.,-sin(roll),cos(roll),0.,0.,0.,1.); mat3 Rx=mat3(1.,0.,0.,0.,cos(tilt),sin(tilt),0.,-sin(tilt),cos(tilt)); mat3 Ry=mat3(cos(yaw),0.,-sin(yaw),0.,1.,0.,sin(yaw),0.,cos(yaw));
+        vec3 c=aK.xyz+vec3(sin(uTime*.31+ph)*3.,sin(uTime*.53+ph)*1.6,cos(uTime*.27+ph)*3.);
+        vec4 w=vec4(c+Ry*Rx*Rz*p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: /* glsl */`${NOISE}${AIR_PARS} uniform float uKite,uNight; uniform vec3 uSunCol; varying vec2 vQ; varying vec3 vW,vC1,vC2; varying float vTail,vPat;
+      void main(){ vec3 c;
+        if(vTail>.5){ c=vC2; }
+        else { vec2 q=vQ; float d=abs(q.x)+abs(q.y-.1)*.8; if(d>1.) discard;
+          c=mix(vC1,vC2,vPat<.33?step(0.,q.x*q.y):vPat<.66?step(.55,d):step(q.y,-.3));
+          float spar=max(smoothstep(.035,.0,abs(q.x)),smoothstep(.03,.0,abs(q.y-.35+q.x*q.x*.25)))*step(d,.98); c=mix(c,vec3(.32,.22,.1),spar*.8); }
+        // Paper glows with the sun behind it.
+        vec3 v=normalize(vW-cameraPosition); float back=pow(max(dot(v,uSunDir),0.),2.);
+        vec3 o=c*(.35+uSunCol*.08+back*uSunCol*.25);
+        o=throughAir(o,vW); gl_FragColor=vec4(o,uKite*(1.-uNight)); }`,
+  });
+}
+function createKites(R, mat) {
+  // One diamond (z=0) and a tail of little paper bows hanging below it (z=1 marks the tail).
+  const tail = [];
+  for (let k = 0; k < 4; k++) { const y = -0.95 - k * 0.38; tail.push(-0.14, y, 1, 0.14, y - 0.12, 1, 0.14, y, 1, -0.14, y, 1, -0.14, y - 0.12, 1, 0.14, y - 0.12, 1); }
+  const g = new THREE.InstancedBufferGeometry();
+  const top = [0, 1.15, 0], left = [-0.8, 0.1, 0], bot = [0, -0.75, 0], right = [0.8, 0.1, 0];
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...top, ...left, ...bot, ...top, ...bot, ...right, ...tail], 3));
+  const palette = ['#ff2d55', '#ffd60a', '#ff7a00', '#2ec4b6', '#7b2ff7', '#ff4fd8', '#00b4ff', '#f4f1de', '#e63946', '#06d6a0'];
+  const n = 46, K = new Float32Array(n * 4), C1 = new Float32Array(n * 3), C2 = new Float32Array(n * 3), p = new THREE.Vector3(), c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const s = 30 + R() * 620, side = R() < 0.6 ? -1 : 1, d = side < 0 ? -18 - R() * 70 : 16 + R() * 50;
+    at(s, d, 12 + R() * 34, p); K.set([p.x, p.y, p.z, R()], i * 4);
+    c.set(palette[Math.floor(R() * palette.length)]).convertSRGBToLinear().toArray(C1, i * 3); c.set(palette[Math.floor(R() * palette.length)]).convertSRGBToLinear().toArray(C2, i * 3);
+  }
+  g.setAttribute('aK', new THREE.InstancedBufferAttribute(K, 4)); g.setAttribute('aC1', new THREE.InstancedBufferAttribute(C1, 3)); g.setAttribute('aC2', new THREE.InstancedBufferAttribute(C2, 3)); g.instanceCount = n;
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.layers.set(1);
+  return { group: new THREE.Group().add(mesh), set(v) { mat.uniforms.uKite.value = v; mesh.visible = v > 0.01; } };
 }

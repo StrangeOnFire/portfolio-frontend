@@ -92,12 +92,12 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   let gone = false;
 
   // ---- frame
-  const state = { px: 1, flash: 0, rainWish: null, fireWish: 0, glowBoost: 0, honk: 0 };
+  const state = { lens: 1, px: 1, flash: 0, rainWish: null, fireWish: 0, glowBoost: 0, honk: 0 };
   let frameNo = 0, mirrorEvery = quality.mirrorEvery, lastS = null, speed = 0; const sunV = new THREE.Vector3(), pointer = { x: 0, y: 0 }, fwd = new THREE.Vector3(), boost = [0, 0, 0, 1];
   function draw(b, t, dt) {
     b = Math.min(SECTIONS, Math.max(0, b)); U.uTime.value = t;
     const K = (c) => track[c](b), tod = K('tod');
-    const { s, d } = aim(camera, b, aspect, still ? 0 : t, pointer);
+    const { s, d, focus, far } = aim(camera, b, aspect, still ? 0 : t, pointer);
     if (lastS === null || dt === 0) lastS = s;
     const v = dt > 0 ? (s - lastS) / dt : 0; lastS = s; speed = dt > 0 ? damp(speed, v, 5, dt) : 0;
     const high = ss(30, 120, camera.position.y);
@@ -122,7 +122,8 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     stops.screens.forEach((u, i) => { const on = ss(5.02 + i, 5.22 + i, b); u.value = high > 0 ? 1 : on; boost[i] = on * (high > 0 ? 0 : 1); }); boost[3] = 1 - tunnel.uDead.value;
     stops.group.userData.holo.value = ss(5.2, 5.75, b); stops.group.userData.holoDim.value = (1 - 0.6 * ss(6.2, 7, b)) * (1 - 0.9 * high); stops.group.userData.gate.value = ss(6.1, 6.75, b) * 1.1; stops.group.userData.pop.value = ss(7.1, 7.3, b) * (1 - ss(8.1, 8.3, b));
     ocean.uniforms.uGlow.value = ss(8.6, 9.6, b) + state.glowBoost; const beat = (t * 1.15) % 1; ocean.uniforms.uBeat.value = Math.exp(-beat * 5) + 0.7 * Math.exp(-Math.abs(beat - 0.22) * 14);
-    scenery.gRing.value = 1.1 * high; scenery.gCarpet.value = 0.9 + 1.6 * high;
+    scenery.gRing.value = 2.2 * high; scenery.gCarpet.value = 0.9 + 1.6 * high; scenery.uWave.value = ss(9.12, 9.7, b);
+    scenery.kites.set(1 - ss(0.2, 0.34, tod));
     fireworks.set(parts.fireworks.ready ? Math.max(ss(9.3, 9.6, b), state.fireWish) : 0, state.px); rain.visible = parts.rain.ready && U.uRain.value > 0.01 && !(s > S.tunnelIn - 4 && s < S.tunnelOut - 4) && high === 0;
     traffic.group.visible = parts.traffic.ready && scan < 0.5; if (traffic.group.visible) traffic.update(t, night);
 
@@ -133,7 +134,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     sunV.copy(sky.uniforms.uDiscDir.value).multiplyScalar(1000).add(camera.position).project(camera);
     const inView = sunV.z < 1 && Math.abs(sunV.x) < 1.15 && Math.abs(sunV.y) < 1.15, P = post.uniforms;
     P.uSunUv.value.set(sunV.x * 0.5 + 0.5, sunV.y * 0.5 + 0.5, inView ? (1 - ss(0.2, 0.4, tod)) * ss(1.15, 0.8, Math.max(Math.abs(sunV.x), Math.abs(sunV.y))) : 0);
-    P.uExposure.value = K('exp'); P.uSpeed.value = Math.min(1, Math.abs(speed) / 70) * (1 - high); P.uLens.value = rain.visible ? Math.min(1, U.uRain.value) * 0.8 : 0;
+    P.uFocus.value.set(focus * 0.72, Math.max(0, K('ap')) * state.lens, far); // the whole rickshaw is held sharp, nose to tail P.uExposure.value = K('exp'); P.uSpeed.value = Math.min(1, Math.abs(speed) / 70) * (1 - high); P.uLens.value = rain.visible ? Math.min(1, U.uRain.value) * 0.8 : 0;
     // On a tall screen the words are at the bottom, so that is where the shade goes.
     const tall = Math.min(1, Math.max(0, (1.5 - aspect) / 0.95));
     P.uShade.value.set(K('L') * (1 - 0.8 * tall), K('R') * (1 - 0.8 * tall), K('T'), Math.max(K('B'), tall * 0.95 * Math.max(K('R'), 0.7 * K('L'))));
@@ -190,7 +191,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     info() { const { render, memory } = renderer.info; return { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, dpr, tier: quality.name, backend: 'webgl2' }; },
     /** Screen position (0..1) of a world point, for labels. */
     project(v, out) { out.copy(v).project(camera); out.x = out.x * 0.5 + 0.5; out.y = 0.5 - out.y * 0.5; return out; },
-    cow: tunnel.cow, stalls: bazaar.stalls, title,
+    cow: tunnel.cow, stalls: bazaar.stalls, title, traffic,
     dispose() { gone = true; sky.dispose(); mirror?.dispose(); post.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material ?? [])) m.dispose?.(); }); renderer.dispose(); },
   };
 }
