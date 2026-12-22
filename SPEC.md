@@ -51,12 +51,12 @@ Measured on a production build with `node tools/capture.mjs`.
 |---|---|---|---|
 | Whole visit | 15 MB | 25 MB | 5.6 / 5.7 MB |
 | Draw calls, all passes | 120 | 300 | 116 / 166 |
-| Triangles, all passes | 900,000 | 2,500,000 | 836,000 / 2,473,000 |
+| Triangles, all passes | 900,000 | 2,500,000 | 836,000–922,000 (over, see below) / 2,473,000 |
 | Average frame while scrolling | 20 ms | 16.7 ms + 1 | 16.7 / 16.7 ms |
 | Worst frame | 33 ms | 50 ms | 16.8 / 16.8 ms |
 | Console errors | 0 | 0 | 0 |
 
-The phone triangle budget rose from 700,000 to 900,000 on 22 December for the people, dogs and traffic. The peak is the frame on which the road's reflection is redrawn (every other frame on phones); slow devices lower their resolution and then drop effects on their own.
+The phone triangle budget rose from 700,000 to 900,000 on 22 December for the people, dogs and traffic. The peak is the frame on which the road's reflection is redrawn (every other frame on phones), in the market, and it varies with where the walkers are; it has measured up to 922,000, slightly over. Slow devices lower their resolution and then drop effects on their own. If a real mid-range phone struggles in the market, thin the crowd on the medium tier first.
 Phone figures are a phone-sized window on a fast Mac. They have not been checked on a real phone.
 
 ## 6. Device tiers
