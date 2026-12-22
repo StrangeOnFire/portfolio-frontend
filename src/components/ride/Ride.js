@@ -89,7 +89,7 @@ export default function Ride() {
       const el = document.createElement("canvas");
       el.className = "ride";
       host.current.replaceChildren(el);
-      stop = () => { alive = false; cancelAnimationFrame(raf); detach(); lenis?.destroy(); world?.dispose(); delete window.__world; };
+      stop = () => { alive = false; cancelAnimationFrame(raf); detach(); lenis?.destroy(); world?.dispose(); delete window.__world; if (root.dataset.mode === "drive") root.dataset.mode = "ride"; };
       el.addEventListener("webglcontextlost", () => {
         if (!alive) return;
         stop(); hush(); track("Graphics reset", { quality: tier });
@@ -138,7 +138,11 @@ export default function Ride() {
       lenis = new Lenis({ autoRaf: false, lerp: 0.11 });
       measure();
       let b = place(window.scrollY), t0 = performance.now(), last = t0, speed = 0;
-      let cutTo = null, cut = 0; // a jump down the road: where to, and how dark it is
+      let cutTo = null, then = null, cut = 0; // a jump down the road (where to), or a change of scene (what to do in the dark); how dark it is
+      // Taking the wheel: keys held, touch pedals held, kilometres driven.
+      const keys = new Set(), pad = {}; let km = 0;
+      const held = (...k) => k.some((c) => keys.has(c));
+      const input = () => ({ throttle: (held("ArrowUp", "KeyW") || pad.up ? 1 : 0) - (held("ArrowDown", "KeyS") || pad.down ? 1 : 0), steer: (held("ArrowRight", "KeyD") || pad.right ? 1 : 0) - (held("ArrowLeft", "KeyA") || pad.left ? 1 : 0), brake: held("Space") });
       let smooth = 16.7, room = 0, wait = 2, dropped = 0;
       const v = world.cow.position.clone(), top = world.cow.position.clone(), screen = v.clone();
 
@@ -165,34 +169,45 @@ export default function Ride() {
         last = now;
         lenis.raf(now);
         let jumped = false;
-        if (cutTo !== null) {
+        if (cutTo !== null || then) {
           cut = Math.min(1, cut + dt / 0.22);
-          if (cut === 1) { lenis.scrollTo(cutTo, { immediate: true, force: true }); b = place(cutTo); cutTo = null; jumped = true; delete root.dataset.cut; }
+          if (cut === 1) {
+            if (cutTo !== null) { lenis.scrollTo(cutTo, { immediate: true, force: true }); b = place(cutTo); cutTo = null; }
+            if (then) { const f = then; then = null; f(); }
+            jumped = true; delete root.dataset.cut;
+          }
         } else if (cut) cut = Math.max(0, cut - dt / 0.55);
+        const driving = world.driving, t = (now - t0) / 1000;
+        if (driving && !jumped) {
+          const hit = world.drive.step(dt, input(), world.traffic.ours(t));
+          km += Math.abs(world.drive.car.v) * dt / 1000;
+          if (hit > 2) sound?.bump(Math.min(1, hit / 10));
+        }
         world.post.uniforms.uFade.value = cut * cut * (3 - 2 * cut);
         const y = window.scrollY, target = place(y);
         b += (target - b) * (1 - Math.exp(-6.5 * dt));
         if (settled) adapt(dt); // before drawing: changing the size of a canvas wipes it
-        const at = world.draw(b, (now - t0) / 1000, jumped ? 0 : dt);
+        const at = world.draw(b, t, jumped ? 0 : dt);
         speed = at.speed;
-        paint(y);
+        if (!driving) paint(y);
 
-        // ---- what the page shows about the ride
-        const step = b > 3.2 && b < 3.48 ? "see" : b >= 3.48 && b < 3.7 ? "think" : b >= 3.7 && b < 3.97 ? "act" : "";
+        // ---- what the page shows about the ride (driving, the part of the ride this stretch of road belongs to)
+        const bb = driving ? at.b : b;
+        const step = !driving && b > 3.2 && b < 3.48 ? "see" : !driving && b >= 3.48 && b < 3.7 ? "think" : !driving && b >= 3.7 && b < 3.97 ? "act" : "";
         if (root.dataset.step !== step) root.dataset.step = step;
-        const tone = b < 0.72 ? "day" : "dark";
+        const tone = (driving ? at.tod < 0.3 : b < 0.72) ? "day" : "dark";
         if (root.dataset.tone !== tone) root.dataset.tone = tone;
-        H.ride({ s: at.s, x: world.car.pos.x, z: world.car.pos.z, b, length: route.L });
-        if (b > 4 && b < 5) { let k = world.stalls.findIndex((q) => q.s > at.s + 5); H.skill(k < 0 ? NAMES.length - 1 : k); } else H.skill(-1);
-        if (b > 3.3 && b < 3.78) {
+        H.ride({ s: at.s, x: world.car.pos.x, z: world.car.pos.z, b: bb, length: route.L, drive: driving ? { kmh: Math.abs(at.speed) * 3.6, km } : null });
+        if (!driving && b > 4 && b < 5) { let k = world.stalls.findIndex((q) => q.s > at.s + 5); H.skill(k < 0 ? NAMES.length - 1 : k); } else H.skill(-1);
+        if (bb > 3.3 && bb < 3.78) {
           world.project(v.copy(world.cow.position).setY(route.ROAD_Y + 0.9), screen);
           const x = screen.x, yy = screen.y, front = screen.z < 1;
           world.project(top.copy(world.cow.position).setY(route.ROAD_Y + 2.0), screen);
-          H.spot(front ? { x, y: yy, h: Math.abs(yy - screen.y) * 2, plan: b > 3.56 } : null);
+          H.spot(front ? { x, y: yy, h: Math.abs(yy - screen.y) * 2, plan: bb > 3.56 } : null);
         } else H.spot(null);
         sound?.update({
-          speed, scan: b > 3.22 && b < 3.9 ? 1 : 0, rain: world.state.rainWish ?? clamp((b - 3.95) * 6) * clamp((7 - b) * 0.5),
-          sea: clamp((3.1 - b) * 2) + 0.5 * clamp((b - 8) * 2), market: clamp((b - 4) * 4) * clamp((5.1 - b) * 4), tunnel: clamp((b - 3.02) * 12) * clamp((3.95 - b) * 12),
+          speed, scan: bb > 3.22 && bb < 3.9 ? 1 : 0, rain: world.state.rainWish ?? clamp((bb - 3.95) * 6) * clamp((7 - bb) * 0.5),
+          sea: clamp((3.1 - bb) * 2) + 0.5 * clamp((bb - 8) * 2), market: clamp((bb - 4) * 4) * clamp((5.1 - bb) * 4), tunnel: clamp((bb - 3.02) * 12) * clamp((3.95 - bb) * 12),
         });
       };
 
@@ -237,7 +252,23 @@ export default function Ride() {
         const section = to.closest("[data-beat]") ?? to;
         section.tabIndex = -1; section.focus({ preventScroll: true });
       };
+      // ---- the wheel
+      const takeWheel = (from) => {
+        if (world.driving || then || cutTo !== null) return;
+        document.activeElement?.blur?.(); // or Space would press whatever button was last clicked
+        root.dataset.cut = ""; then = () => { world.takeWheel(b); km = 0; keys.clear(); root.dataset.mode = "drive"; H.setMode("drive"); lenis.stop(); };
+        track("Took the wheel", { from });
+      };
+      const giveBack = () => {
+        if (!world.driving || then) return;
+        root.dataset.cut = ""; then = () => { world.giveBack(); keys.clear(); for (const k in pad) pad[k] = false; root.dataset.mode = "ride"; H.setMode("ride"); lenis.start(); };
+        track("Stopped driving", { km: km < 0.1 ? "under 0.1" : km < 1 ? "0.1–1" : km < 3 ? "1–3" : "over 3" });
+      };
+      const DRIVE_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD", "Space"];
+      const onKeyUp = (e) => keys.delete(e.code);
+      const onBlur = () => { keys.clear(); for (const k in pad) pad[k] = false; };
       const onClick = (e) => {
+        if (e.target.closest?.("[data-drive]")) { e.preventDefault(); takeWheel(e.target.closest("[data-drive]").dataset.drive || "page"); return; }
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         const link = e.target.closest?.('a[href^="#"]'), to = link && document.getElementById(link.hash.slice(1));
         if (!to) return;
@@ -255,6 +286,13 @@ export default function Ride() {
         track("Cheat code", { code });
       };
       const onKey = (e) => {
+        if (world.driving) {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (DRIVE_KEYS.includes(e.code)) { e.preventDefault(); keys.add(e.code); }
+          else if (e.code === "KeyH" && !e.repeat) honk();
+          else if (e.key === "Escape") giveBack();
+          return;
+        }
         if (e.key === "Tab") lenis.reset(); // let the browser bring what is focused into view
         if (e.target.closest?.("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key.length !== 1) return;
@@ -265,14 +303,20 @@ export default function Ride() {
       window.addEventListener("resize", onResize);
       if (fine) window.addEventListener("pointermove", onPointer, { passive: true });
       window.addEventListener("keydown", onKey);
+      window.addEventListener("keyup", onKeyUp);
+      window.addEventListener("blur", onBlur);
       document.addEventListener("click", onClick);
       world.resize(window.innerWidth, fine ? window.innerHeight : screenHeight());
 
-      H.onHorn(async () => {
+      const honk = async () => {
         await audio();
         if (!sound.on) { await sound.toggle(true); H.setSound(true); }
         sound.horn(); world.state.honk = 1;
-      });
+      };
+      H.onHorn(honk);
+      H.onDrive(() => takeWheel("corner"));
+      H.onStop(giveBack);
+      H.onPad((k, down) => { if (k === "horn") { if (down) honk(); } else pad[k] = down; });
       H.onSound(async () => {
         await audio();
         const on = await sound.toggle();
@@ -283,6 +327,7 @@ export default function Ride() {
       detach = () => {
         ro.disconnect();
         window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", onPointer); window.removeEventListener("keydown", onKey);
+        window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", onBlur);
         document.removeEventListener("click", onClick); delete root.dataset.cut;
       };
       console.log("%cHORN OK PLEASE", "font:800 20px sans-serif;background:#e6f75f;color:#12180f;padding:6px 12px", `\nCheats work here. Try typing ${CHEATS.slice(0, 3).join(", ")}.`);

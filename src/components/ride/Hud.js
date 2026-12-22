@@ -30,7 +30,7 @@ const show = (refs, text, n) => {
 };
 
 export default function Hud({ ref, resume }) {
-  const el = useRef(null), clock = useRef(null), trail = useRef(null), dot = useRef(null), spot = useRef(null), toast = useRef(null), sound = useRef(null), bar = useRef(null), pct = useRef(null);
+  const el = useRef(null), clock = useRef(null), trail = useRef(null), dot = useRef(null), spot = useRef(null), toast = useRef(null), sound = useRef(null), bar = useRef(null), pct = useRef(null), fareL = useRef(null), kmL = useRef(null);
   const fare = useRef([]), km = useRef([]);
   const on = useRef({});
 
@@ -48,13 +48,19 @@ export default function Hud({ ref, resume }) {
       setMode(m) { if (el.current) el.current.dataset.mode = m; },
       setProgress(p) { if (bar.current) bar.current.style.transform = `scaleX(${p})`; if (pct.current) pct.current.textContent = `${Math.round(p * 100)}%`; },
       setSound(v) { sound.current?.setAttribute("aria-pressed", String(v)); },
-      ride({ s, x, z, b, length }) {
-        const p = Math.min(1, Math.max(0, s / length));
+      ride({ s, x, z, b, length, drive }) {
+        const p = drive ? 1 : Math.min(1, Math.max(0, s / length));
         trail.current?.setAttribute("stroke-dasharray", `${p} 1`);
         dot.current?.setAttribute("transform", `translate(${mapX(x)} ${mapY(z)})`);
-        const free = b > 8.4, key = free ? "free" : s.toFixed(0);
-        if (key !== lastMeter) { lastMeter = key; show(km, (s / 1000).toFixed(2), 3); show(fare, free ? "000" : (26 + (s / 1000) * 17.1).toFixed(1), 3); }
-        if (el.current) { el.current.dataset.end = String(b > 8.96); el.current.dataset.moving = String(b > 0.42); el.current.dataset.free = String(free); el.current.dataset.form = String(b > 8.04 && b < 8.97); }
+        // Driving, the meter shows speed and distance driven.
+        const free = !drive && b > 8.4, key = drive ? `d${Math.round(drive.kmh)}|${drive.km.toFixed(2)}` : free ? "free" : s.toFixed(0);
+        if (key !== lastMeter) {
+          lastMeter = key;
+          if (drive) { show(km, drive.km.toFixed(2), 3); show(fare, String(Math.min(999, Math.round(drive.kmh))).padStart(3, " "), 3); }
+          else { show(km, (s / 1000).toFixed(2), 3); show(fare, free ? "000" : (26 + (s / 1000) * 17.1).toFixed(1), 3); }
+          if (fareL.current) fareL.current.textContent = drive ? "km/h" : "Fare ₹";
+        }
+        if (el.current) { el.current.dataset.end = String(!drive && b > 8.96); el.current.dataset.moving = String(!!drive || b > 0.42); el.current.dataset.free = String(free); el.current.dataset.form = String(!drive && b > 8.04 && b < 8.97); }
       },
       skill(i) {
         if (i === lastSkill) return;
@@ -70,6 +76,7 @@ export default function Hud({ ref, resume }) {
       },
       toast(t) { const n = toast.current; n.textContent = t; n.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => n.classList.remove("on"), 2600); },
       onHorn(f) { on.current.horn = f; }, onSound(f) { on.current.sound = f; }, onLogo(f) { on.current.logo = f; }, onPlay(f) { on.current.play = f; },
+      onDrive(f) { on.current.drive = f; }, onPad(f) { on.current.pad = f; }, onStop(f) { on.current.stop = f; },
     };
   }, []);
 
@@ -100,6 +107,7 @@ export default function Hud({ ref, resume }) {
       <div className="horn">
         <button type="button" className="btn btn-horn" data-track="Horn" onClick={() => on.current.horn?.()}>Horn OK Please</button>
         <small className="when-ride">turns the sound on</small>
+        <button type="button" className="btn btn-ghost" data-track="Take the wheel" data-track-from="start" onClick={() => on.current.drive?.()}>Take the wheel</button>
         <small className="when-load" role="status"><i><b ref={bar} /></i> starting the engine <span ref={pct}>0%</span></small>
       </div>
       <button type="button" className="btn play" data-track="Play 3D ride" onClick={() => on.current.play?.()}>Play the 3D ride</button>
@@ -115,14 +123,30 @@ export default function Hud({ ref, resume }) {
 
       <div className="side">
         <div className="meter" aria-hidden="true">
-          <div><small>Fare ₹</small><Digits refs={fare} n={3} dot={1} /></div>
+          <div><small ref={fareL}>Fare ₹</small><Digits refs={fare} n={3} dot={1} /></div>
           <div><small>km</small><Digits refs={km} n={3} dot={2} /></div>
         </div>
+        <button type="button" className="sound wheel" aria-label="Take the wheel" title="Take the wheel" data-track="Take the wheel" data-track-from="corner" onClick={() => on.current.drive?.()}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="2.2" /><path d="M3.8 10.2c3.2-1 5.3-1 8.2 0M20.2 10.2c-3.2-1-5.3-1-8.2 0M12 14.2V20.5" /></svg>
+        </button>
         <button type="button" className="sound top-sound" ref={sound} aria-pressed="false" aria-label="Sound" onClick={() => on.current.sound?.()}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" /><path className="wave" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" /><path className="mute" d="M16 9.5l5 5M21 9.5l-5 5" /></svg>
         </button>
       </div>
 
+      {/* Driving: how to, and for touch screens, pedals and a wheel */}
+      <div className="driving">
+        <button type="button" className="btn stop-drive" onClick={() => on.current.stop?.()}>Back to the ride</button>
+        <p className="drive-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive · <kbd>H</kbd> horn · <kbd>Esc</kbd> back to the ride</p>
+        <div className="pad" aria-hidden="true">
+          {[["left", "◀"], ["right", "▶"], ["horn", "HORN"], ["down", "▼"], ["up", "▲"]].map(([k, t]) => (
+            <button key={k} type="button" tabIndex={-1} className={`pad-${k}`}
+              onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); on.current.pad?.(k, true); }}
+              onPointerUp={() => on.current.pad?.(k, false)} onPointerCancel={() => on.current.pad?.(k, false)} onLostPointerCapture={() => on.current.pad?.(k, false)}
+              onContextMenu={(e) => e.preventDefault()}>{t}</button>
+          ))}
+        </div>
+      </div>
       <div className="spot" ref={spot} aria-hidden="true"><i /><i /><i /><i /><b><span>COW 0.99</span><span>GO ROUND</span></b></div>
       <p className="toast" ref={toast} role="status" />
     </div>

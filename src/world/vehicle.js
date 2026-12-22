@@ -65,10 +65,10 @@ export function createVehicle(gltf, quality) {
   return {
     group, rig, spot, V, pos, body,
     /** Put it at s on the road, d metres right of the centre line. `speed` is in m/s, for lean and shake. */
-    update(s, d, speed, night, dark, t) {
+    update(s, d, speed, night, dark, t, held = null) {
       at(s, d, 0, pos); group.position.copy(pos);
-      const k = bend(s + 1); group.rotation.y = yaw(s);
-      V.uRoll.value = s; V.uSteer.value = THREE.MathUtils.clamp(k * 5.5, -0.5, 0.5);
+      const k = held ? held.steer * 0.08 + held.psi * 0.02 : bend(s + 1); group.rotation.y = yaw(s) - (held ? held.psi : 0);
+      V.uRoll.value = held ? (V.uRoll.value + speed * 0.016) : s; V.uSteer.value = THREE.MathUtils.clamp(held ? held.steer * 0.45 : k * 5.5, -0.5, 0.5);
       const sp = Math.min(Math.abs(speed), 30);
       rig.rotation.z = THREE.MathUtils.clamp(k * sp * 0.09, -0.07, 0.07) + Math.sin(t * 31) * 0.0016 + Math.sin(s * 0.9) * 0.004 * Math.min(1, sp / 6);
       rig.rotation.x = Math.sin(s * 0.61) * 0.004 * Math.min(1, sp / 6); rig.position.y = Math.sin(t * 47) * 0.0014 + Math.abs(Math.sin(s * 1.15)) * 0.008 * Math.min(1, sp / 6);

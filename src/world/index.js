@@ -18,6 +18,7 @@ import { createChai } from './chai.js';
 import { createTitle } from './title.js';
 import { createRain, createTraffic, createFireworks, createLights } from './effects.js';
 import { aim, track, SECTIONS } from './rig.js';
+import { createDrive, bAt } from './drive.js';
 import { L, ROAD_Y, S, at } from './route.js';
 
 const damp = (x, t, k, dt) => x + (t - x) * (1 - Math.exp(-k * dt));
@@ -94,12 +95,28 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
   // ---- frame
   const state = { lens: 1, px: 1, flash: 0, rainWish: null, fireWish: 0, glowBoost: 0, honk: 0 };
   let frameNo = 0, mirrorEvery = quality.mirrorEvery, lastS = null, speed = 0; const sunV = new THREE.Vector3(), pointer = { x: 0, y: 0 }, fwd = new THREE.Vector3(), boost = [0, 0, 0, 1];
+  // Exposure the night wants at each hour, from the sheet: driving keeps one hour, wherever the road goes.
+  const EXP = [[0, 0.56], [0.07, 0.62], [0.12, 0.68], [0.18, 0.74], [0.22, 0.86], [0.27, 1.1], [0.37, 1.35], [0.6, 1.15], [0.86, 1.2], [1, 1.2]];
+  const expFor = (x) => { for (let i = 1; i < EXP.length; i++) if (x <= EXP[i][0]) { const [a, p] = EXP[i - 1], [c, q] = EXP[i]; return p + ((q - p) * (x - a)) / (c - a); } return 1.2; };
+  const drive = createDrive(); let driving = null; // { tod } while the visitor has the wheel
+
   function draw(b, t, dt) {
     b = Math.min(SECTIONS, Math.max(0, b)); U.uTime.value = t;
-    const K = (c) => track[c](b), tod = K('tod');
-    const { s, d, focus, far } = aim(camera, b, aspect, still ? 0 : t, pointer);
-    if (lastS === null || dt === 0) lastS = s;
-    const v = dt > 0 ? (s - lastS) / dt : 0; lastS = s; speed = dt > 0 ? damp(speed, v, 5, dt) : 0;
+    let K = (c) => track[c](b), s, d, focus, far;
+    if (driving) {
+      // The set pieces follow the road: the stretch of road the rickshaw is on is shown as the ride shows it,
+      // but at the hour the visitor took the wheel.
+      b = bAt(drive.car.s); const Kb = K, tod = driving.tod;
+      const over = { tod, exp: (Kb('exp') * expFor(tod)) / expFor(Kb('tod')), ap: 1.4, L: 0, R: 0, T: 0, B: 0 };
+      K = (c) => (c in over ? over[c] : Kb(c));
+      s = drive.car.s; d = drive.car.d; focus = drive.aim(camera, aspect, dt, t); far = focus + 8;
+      speed = drive.car.v; lastS = null;
+    } else {
+      ({ s, d, focus, far } = aim(camera, b, aspect, still ? 0 : t, pointer));
+      if (lastS === null || dt === 0) lastS = s;
+      const v = dt > 0 ? (s - lastS) / dt : 0; lastS = s; speed = dt > 0 ? damp(speed, v, 5, dt) : 0;
+    }
+    const tod = K('tod');
     const high = ss(30, 120, camera.position.y);
     sky.update(tod, scene); if (high > 0) U.uFog.value.x *= 1 - 0.55 * high;
     // Shadows matter while the sun is up. After dark they would cost a lot and show nothing.
@@ -109,22 +126,22 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     U.uScanPos.value.set(car.pos.x, ROAD_Y + 1.9, car.pos.z, 0); U.uScan.value.y = (t * 9) % U.uScan.value.z;
     U.uWind.value = 1 + 0.5 * U.uRain.value;
     G.uLampTo.value = tod < 0.14 ? -60 : s + 10 + 1700 * ss(0.14, 0.34, tod);
-    G.uCull.value.set(s - K('r') * Math.cos((K('th') * Math.PI) / 180), 5 * (ss(1.1, 1.2, b) * (1 - ss(2.28, 2.42, b)) + ss(7.88, 7.95, b) * (1 - ss(8.3, 8.36, b))));
-    car.update(s, d, speed, night, scan, t);
+    G.uCull.value.set(s - K('r') * Math.cos((K('th') * Math.PI) / 180), driving ? 0 : 5 * (ss(1.1, 1.2, b) * (1 - ss(2.28, 2.42, b)) + ss(7.88, 7.95, b) * (1 - ss(8.3, 8.36, b))));
+    car.update(s, d, speed, night, scan, t, driving ? drive.car : null);
     const near = quality.low ? (high > 0 ? 260 : 190) : high > 0 ? 1600 : Math.abs(camera.position.y - ROAD_Y) < 7 ? 300 : 640;
     palms.window(s - (quality.low ? 30 : 80), s + near); lamps.window(s - 80, s + near + (high > 0 ? 1400 : 160));
-    ocean.update(camera); title.update(b);
+    ocean.update(camera); title.update(driving ? SECTIONS : b);
 
     // Set pieces, and what is worth drawing at all from here
     const dead = ss(3.17, 3.22, b) * (1 - ss(3.86, 3.92, b)); const flick = b > 3.12 && b < 3.2 && Math.sin(t * 37) * Math.sin(t * 23) > 0.2 ? 0.8 : 0;
     tunnel.uDead.value = Math.min(1, dead + flick); tunnel.uPathOn.value = ss(3.42, 3.5, b) * (1 - ss(3.84, 3.9, b)); tunnel.uPath.value = ss(3.52, 3.68, b) * 1.04; tunnel.from(s);
     tunnel.group.visible = parts.tunnel.ready && ((b > 1.9 && b < 4.35) || high > 0); bazaar.group.visible = parts.bazaar.ready && b > 3.55; stops.group.visible = parts.stops.ready && b > 4.3 && !(quality.low && b > 8.2 && high === 0); chai.group.visible = parts.chai.ready && b > 7.4;
-    stops.screens.forEach((u, i) => { const on = ss(5.02 + i, 5.22 + i, b); u.value = high > 0 ? 1 : on; boost[i] = on * (high > 0 ? 0 : 1); }); boost[3] = 1 - tunnel.uDead.value;
-    stops.group.userData.holo.value = ss(5.2, 5.75, b); stops.group.userData.holoDim.value = (1 - 0.6 * ss(6.2, 7, b)) * (1 - 0.9 * high); stops.group.userData.gate.value = ss(6.1, 6.75, b) * 1.1; stops.group.userData.pop.value = ss(7.1, 7.3, b) * (1 - ss(8.1, 8.3, b));
-    ocean.uniforms.uGlow.value = ss(8.6, 9.6, b) + state.glowBoost; const beat = (t * 1.15) % 1; ocean.uniforms.uBeat.value = Math.exp(-beat * 5) + 0.7 * Math.exp(-Math.abs(beat - 0.22) * 14);
+    stops.screens.forEach((u, i) => { const on = driving ? 1 : ss(5.02 + i, 5.22 + i, b); u.value = high > 0 ? 1 : on; boost[i] = on * (high > 0 ? 0 : 1); }); boost[3] = 1 - tunnel.uDead.value;
+    const ud = stops.group.userData; ud.holo.value = driving ? 1 : ss(5.2, 5.75, b); ud.holoDim.value = driving ? 1 : (1 - 0.6 * ss(6.2, 7, b)) * (1 - 0.9 * high); ud.gate.value = driving ? 1.1 : ss(6.1, 6.75, b) * 1.1; ud.pop.value = driving ? 1 : ss(7.1, 7.3, b) * (1 - ss(8.1, 8.3, b));
+    ocean.uniforms.uGlow.value = Math.max(ss(8.6, 9.6, b), driving ? 0.55 * night : 0) + state.glowBoost; const beat = (t * 1.15) % 1; ocean.uniforms.uBeat.value = Math.exp(-beat * 5) + 0.7 * Math.exp(-Math.abs(beat - 0.22) * 14);
     scenery.gRing.value = 2.2 * high; scenery.gCarpet.value = 0.9 + 1.6 * high; scenery.uWave.value = ss(9.12, 9.7, b);
     scenery.kites.set(1 - ss(0.2, 0.34, tod));
-    fireworks.set(parts.fireworks.ready ? Math.max(ss(9.3, 9.6, b), state.fireWish) : 0, state.px); rain.visible = parts.rain.ready && U.uRain.value > 0.01 && !(s > S.tunnelIn - 4 && s < S.tunnelOut - 4) && high === 0;
+    fireworks.set(parts.fireworks.ready ? Math.max(ss(9.3, 9.6, b), state.fireWish, driving && tod > 0.85 ? 1 : 0) : 0, state.px); rain.visible = parts.rain.ready && U.uRain.value > 0.01 && !(s > S.tunnelIn - 4 && s < S.tunnelOut - 4) && high === 0;
     traffic.group.visible = parts.traffic.ready && scan < 0.5; if (traffic.group.visible) traffic.update(t, night);
 
     camera.getWorldDirection(fwd); lights.update(car.pos.x + fwd.x * 8, ROAD_Y + 3, car.pos.z + fwd.z * 8, Math.max(night, 0) * (1 - high), boost);
@@ -134,7 +151,8 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     sunV.copy(sky.uniforms.uDiscDir.value).multiplyScalar(1000).add(camera.position).project(camera);
     const inView = sunV.z < 1 && Math.abs(sunV.x) < 1.15 && Math.abs(sunV.y) < 1.15, P = post.uniforms;
     P.uSunUv.value.set(sunV.x * 0.5 + 0.5, sunV.y * 0.5 + 0.5, inView ? (1 - ss(0.2, 0.4, tod)) * ss(1.15, 0.8, Math.max(Math.abs(sunV.x), Math.abs(sunV.y))) : 0);
-    P.uFocus.value.set(focus * 0.72, Math.max(0, K('ap')) * state.lens, far); // the whole rickshaw is held sharp, nose to tail P.uExposure.value = K('exp'); P.uSpeed.value = Math.min(1, Math.abs(speed) / 70) * (1 - high); P.uLens.value = rain.visible ? Math.min(1, U.uRain.value) * 0.8 : 0;
+    P.uFocus.value.set(focus * 0.72, Math.max(0, K('ap')) * state.lens, far); // the whole rickshaw is held sharp, nose to tail
+    P.uExposure.value = K('exp'); P.uSpeed.value = Math.min(1, Math.abs(speed) / 70) * (1 - high); P.uLens.value = rain.visible ? Math.min(1, U.uRain.value) * 0.8 : 0;
     // On a tall screen the words are at the bottom, so that is where the shade goes.
     const tall = Math.min(1, Math.max(0, (1.5 - aspect) / 0.95));
     P.uShade.value.set(K('L') * (1 - 0.8 * tall), K('R') * (1 - 0.8 * tall), K('T'), Math.max(K('B'), tall * 0.95 * Math.max(K('R'), 0.7 * K('L'))));
@@ -146,7 +164,7 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     U.uMirrorOn.value = mirror && high < 0.5 ? 1 : 0;
     renderer.setRenderTarget(post.target); renderer.clear(); renderer.render(scene, camera);
     post.render(camera);
-    return { s, d, speed, tod };
+    return { s, d, speed, tod, b };
   }
   resize();
   // ---- get ready: the opening scene now, the rest of the road afterwards
@@ -191,7 +209,11 @@ export async function createWorld({ canvas, quality, base = '/world/', name = 'A
     info() { const { render, memory } = renderer.info; return { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures, dpr, tier: quality.name, backend: 'webgl2' }; },
     /** Screen position (0..1) of a world point, for labels. */
     project(v, out) { out.copy(v).project(camera); out.x = out.x * 0.5 + 0.5; out.y = 0.5 - out.y * 0.5; return out; },
-    cow: tunnel.cow, stalls: bazaar.stalls, title, traffic,
+    cow: tunnel.cow, stalls: bazaar.stalls, title, traffic, drive,
+    /** Hand the wheel to the visitor, at the hour it is on the ride now (b), from wherever the rickshaw is. */
+    takeWheel(b) { const K = (c) => track[c](Math.min(SECTIONS, b)); const ride = aim(camera, Math.min(8.85, b), aspect, 0, null); drive.begin(ride.s, ride.d, camera); driving = { tod: K('tod') }; },
+    giveBack() { driving = null; drive.end(); lastS = null; },
+    get driving() { return !!driving; },
     dispose() { gone = true; sky.dispose(); mirror?.dispose(); post.dispose(); scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material ?? [])) m.dispose?.(); }); renderer.dispose(); },
   };
 }

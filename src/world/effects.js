@@ -36,6 +36,8 @@ export function createTraffic(models, vehicleMaterial, quality) {
   const q = new THREE.Vector3();
   return {
     group, cars, setPx(v) { lamps.material.uniforms.uPx.value = v; },
+    /** Where the cars on our side are at time t, as road positions. */
+    ours(t) { return list.filter((c) => c.v > 0).map((c) => ({ s: (((c.s + t * c.v) % L) + L) % L, d: c.d })); },
     /** Those coming the other way run down the road as time passes; those on our side run up it. */
     update(t, night) {
       list.forEach((c, i) => {

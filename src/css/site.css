@@ -38,7 +38,7 @@ button { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------------ the ride */
 .ride { position: fixed; inset: 0 auto auto 0; width: 100vw; height: 100lvh; z-index: 0; opacity: 0; transition: opacity 1.1s ease; pointer-events: none; }
-html[data-mode="ride"] .ride { opacity: 1; }
+html[data-mode="ride"] .ride, html[data-mode="drive"] .ride { opacity: 1; }
 #content { position: relative; z-index: 1; transition: opacity 0.35s; }
 html[data-cut] #content { opacity: 0; transition-duration: 0.18s; }
 
@@ -154,6 +154,9 @@ html[data-tone="day"]:not([data-mode="still"]) .logo img, html[data-mode="boot"]
 
 .horn { position: absolute; left: var(--pad); bottom: calc(var(--pad) + 12px); display: flex; align-items: center; gap: 0.9rem; transition: opacity 0.4s, visibility 0.4s; }
 .btn-horn { text-transform: uppercase; background: var(--amber); box-shadow: inset 0 0 0 3px #17140a, 0 0 0 3px var(--amber); min-height: 52px; }
+.btn-ghost { background: rgb(12 21 18 / 0.72); color: var(--cream); box-shadow: inset 0 0 0 2px rgb(246 242 231 / 0.5); min-height: 52px; }
+.btn-ghost:hover { background: var(--cream); color: var(--ink); }
+.hud:not([data-mode="ride"]) .btn-ghost { display: none; }
 .horn small { font-size: 0.9rem; font-weight: 600; padding: 0.5em 0.8em; border-radius: 4px; background: rgb(12 21 18 / 0.72); }
 .horn i { display: inline-block; width: 64px; height: 4px; margin-right: 0.5em; vertical-align: middle; background: rgb(246 242 231 / 0.3); overflow: hidden; border-radius: 2px; }
 .horn i b { display: block; height: 100%; background: var(--lime); transform: scaleX(0); transform-origin: left; }
@@ -209,6 +212,40 @@ html[data-tone="day"]:not([data-mode="still"]) .logo img, html[data-mode="boot"]
 .spot span + span { display: none; background: var(--lime); color: var(--ink); }
 .spot[data-plan="true"] span + span { display: block; }
 
+/* ------------------------------------------------------------------ taking the wheel */
+.wheel { display: none; }
+.hud[data-mode="ride"] .wheel { display: block; }
+.wheel svg { fill: none; }
+.wheel circle:first-child { stroke-width: 2.2; }
+.driving { display: none; }
+html[data-mode="drive"] #content, html[data-mode="drive"] .skip { opacity: 0; visibility: hidden; }
+.hud[data-mode="drive"] .driving { display: block; }
+.hud[data-mode="drive"] :is(.top nav, .horn, .scroll-hint, .wheel) { display: none; }
+.hud[data-mode="drive"] .side, .hud[data-mode="drive"] .map { display: flex; opacity: 1; visibility: visible; }
+.hud[data-mode="drive"] .map { display: block; }
+.hud[data-mode="drive"] .meter { opacity: 1; }
+.stop-drive { position: absolute; top: calc(var(--pad) * 0.6); right: var(--pad); min-height: 42px; font-size: 0.92rem; background: var(--cream); }
+.drive-help { position: absolute; left: 50%; bottom: calc(var(--pad) + 12px); transform: translateX(-50%); padding: 0.6em 1em; border-radius: 6px; background: rgb(8 12 10 / 0.72); font-size: 0.92rem; font-weight: 600; white-space: nowrap; animation: help 9s forwards; }
+.drive-help kbd { display: inline-block; min-width: 1.6em; padding: 0.1em 0.35em; margin: 0 0.12em; border-radius: 4px; background: var(--cream); color: var(--ink); font: 800 0.8rem/1.4 var(--display); text-align: center; }
+@keyframes help { 0%, 75% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.pad { display: none; }
+@media (pointer: coarse) {
+  .drive-help { display: none; }
+  .pad { display: block; position: absolute; inset: auto 0 0; height: 0; }
+  .pad button { position: absolute; bottom: calc(var(--pad) + 74px); width: 68px; height: 68px; border: 0; border-radius: 50%; background: rgb(246 242 231 / 0.18); backdrop-filter: blur(6px); color: var(--cream); font: 800 1.3rem/1 var(--display); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: auto; }
+  .pad button:active { background: rgb(230 247 95 / 0.55); color: var(--ink); }
+  .pad .pad-left { left: var(--pad); }
+  .pad .pad-right { left: calc(var(--pad) + 80px); }
+  .pad .pad-up { right: var(--pad); width: 76px; height: 76px; background: rgb(230 247 95 / 0.32); }
+  .pad .pad-down { right: calc(var(--pad) + 88px); }
+  .pad .pad-horn { left: var(--pad); bottom: calc(var(--pad) + 154px); width: 148px; height: 40px; border-radius: 22px; font-size: 0.8rem; background: rgb(242 197 0 / 0.75); color: #17140a; }
+  .hud[data-mode="drive"] .map { display: none; }
+}
+/* the invitation at the end, only where there is a ride to drive */
+.drive-cta { display: none; margin-top: 1.4rem; align-items: center; gap: 0.6rem 1rem; flex-wrap: wrap; }
+.drive-cta span { font-weight: 600; font-size: 0.95rem; opacity: 0.85; }
+html[data-mode="ride"] .drive-cta { display: flex; }
+
 .toast { position: absolute; left: 50%; top: 18%; transform: translate(-50%, -8px); background: var(--lime); color: var(--ink); font: 800 1.1rem/1 var(--display); padding: 0.75em 1em; border-radius: 4px; opacity: 0; transition: opacity 0.3s, transform 0.3s; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
@@ -234,7 +271,8 @@ html[data-mode="still"] .scroll-hint span { animation: none; }
   .name { left: 7.2vw; top: 15.4svh; font-size: 19.4vw; line-height: 0.86; }
   .name span { display: block; }
   .hero-copy { max-width: 21rem; margin-bottom: 78px; }
-  .scroll-hint { left: auto; right: calc(var(--pad) + 62px); bottom: calc(var(--pad) + 14px); transform: none; }
+  .scroll-hint { left: auto; right: calc(var(--pad) + 118px); bottom: calc(var(--pad) + 14px); transform: none; }
+  .horn .btn-ghost { display: none; }
   .scroll-hint b { display: none; }
   .scroll-hint b + b { display: inline; }
   /* Nothing may sit on the form while someone is filling it in. */

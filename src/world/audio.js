@@ -29,6 +29,8 @@ export function createAudio(ctx) {
   return {
     get on() { return on; },
     async toggle(v = !on) { on = v; if (v) await ctx.resume(); set(master.gain, v ? 0.85 : 0, v ? 0.4 : 0.08); if (!v) setTimeout(() => { if (!on) ctx.suspend(); }, 500); return on; },
+    /** Something hit something: a dull thump, louder the harder. */
+    bump(k) { if (!on) return; const t = ctx.currentTime, src = ctx.createBufferSource(), a = ctx.createGain(); src.buffer = noise; a.gain.setValueAtTime(0.5 * k, t); a.gain.exponentialRampToValueAtTime(0.001, t + 0.35); src.connect(filt('lowpass', 180, 0.8, a)); a.connect(master); src.start(t, Math.random() * 3, 0.4); tone(70, t, 0.18, 0.25 * k, 'sine', master, 400); },
     /** The tab has gone out of sight, or come back. */
     hidden(v) { if (on) v ? ctx.suspend() : ctx.resume(); },
     horn() { if (!on) return; const t = ctx.currentTime + 0.02, h = g(1); h.connect(room); for (const at of [0, 0.2]) for (const f of [392, 494, 587]) { const o = tone(f, t + at, at ? 0.34 : 0.13, 0.16, 'sawtooth', h, 1700); o.frequency.setValueAtTime(f * 0.94, t + at); o.frequency.linearRampToValueAtTime(f, t + at + 0.04); } },

@@ -131,6 +131,12 @@ export default function Journey() {
             <a href={links.linkedin} target="_blank" rel="me noopener" data-track="LinkedIn">LinkedIn</a>
             <a href={links.resume} target="_blank" rel="noopener" data-track="Resume" data-track-from="footer">Resume</a>
           </nav>
+          <p className="drive-cta">
+            <button type="button" className="btn" data-drive="finale" data-track="Take the wheel" data-track-from="finale">
+              Now take the wheel <span aria-hidden="true">→</span>
+            </button>
+            <span>Drive the heart yourself. Keys or touch.</span>
+          </p>
           <p className="copyright">
             © {new Date().getFullYear()} Ayush Kumar · <a href="/credits.txt">Credits</a>
           </p>
